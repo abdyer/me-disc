@@ -79,3 +79,19 @@ _Avoid_: Sync, merge
 **Safety copy**:
 The one copy of the old data that the app keeps on the phone before an import replaces it.
 _Avoid_: Backup
+
+**Action**:
+One tap that changes a hole: a mark, a penalty, +, −, Undo or an end tap. The app applies each action one time.
+_Avoid_: Event, command
+
+**Waiting action**:
+An action on the watch that the phone did not confirm yet.
+_Avoid_: Pending mark, unsynced change
+
+**Hole version**:
+The throws and penalty strokes of one hole, as one device knows them.
+_Avoid_: Copy, state
+
+**Conflict**:
+The condition in which the watch and the phone each changed the same hole before they received the change from the other device.
+_Avoid_: Sync error, merge

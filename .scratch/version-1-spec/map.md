@@ -47,14 +47,17 @@ The user made these decisions before the tickets existed. Do not ask about them 
 - [What is a course?](issues/05-what-is-a-course.md) — A course is an ordered list of holes with text names. Each hole has named tees, each with its own par, and one current basket. The player marks tees and baskets during play. Old rounds keep their positions and par, unless the player corrects a bad mark. There are no layouts.
 - [How do you back up your rounds without a server?](issues/06-backup-without-a-server.md) — Android automatic backup runs about once a day, and the player also makes a JSON export file through the share menu. An import replaces all data after a warning and a safety copy. Both restore methods must pass a test on the Pixel 8 before the first real round.
 - [Which tools do we build with, and how do you install and test the app?](issues/07-build-tools-and-install.md) — Native Kotlin with Compose and Room 3, in three parts: `phone`, `watch` and `shared`. Both devices need API 37. One command on the Mac installs both apps with adb, without Google Play. The Android debug key signs all builds, with a copy in 1Password. Automatic tests run only on the Mac and on emulators, with recorded GPS data.
+- [How do the phone and the watch agree after a lost connection?](issues/09-phone-watch-agreement.md) — The watch saves and numbers each action, and the phone applies each one time, in order, also after the round is finished. If both devices changed the same hole and the scores are different, the app asks the player which version is correct. If the scores are the same, it uses the watch version.
 
 ## Not yet specified
 
+- What occurs if the phone app and the watch app have different versions, because the two apps install one after the other.
+- How long the Pixel 8 and the Pixel Watch 3 need to connect again, and if the "no phone" sign is reliable. Only a test on the two devices can show it.
 - If the selected library versions operate together. The first build shows it, and ticket 07 permits the newest versions that do.
 - The real size limit of the automatic backup (the Android pages say 25 MB or 2 MB), and if it restores onto a different phone.
 - How large a GPS error the app accepts as a good position, and what the watch shows when the error is larger. Ticket 08 can measure the error.
 - What the player does if a system update changes the source of the watch position.
-- How the app moves to the next hole. Ticket 04 decided only the question that the app asks when the end tap is absent.
+- How the app moves to the next hole. Ticket 04 decided only the question that the app asks when the end tap is absent. Also, which hole each device shows when the connection returns, if the player moved to a different hole on only one device.
 - Rounds that are not standard: a start on a different hole, skipped holes, or an unfinished round.
 - What occurs if the phone stops the app during a round.
 - What the Google map shows on the Pixel 8 without a network, and if the satellite image is sharp enough for a hole. A test needs an API key, so the user must first make a Google Cloud project with billing.

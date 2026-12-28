@@ -42,6 +42,7 @@ The user can still put the export file in Google Drive, through the share menu.
 ### Export
 
 - One JSON file contains all rounds, throws and courses, and a format version number. It contains positions only, and no map pictures.
+- The file also contains the IDs of the watch actions that the phone saved, so that the phone does not add an action two times after an import. This requirement comes from [ticket 09](09-phone-watch-agreement.md).
 - The Export button opens the Android share menu. The user chooses the destination, for example Google Drive.
 - The app cannot confirm that the copy arrived. It saves the date on which the share menu opened as the date of the last export.
 - After 5 finished rounds without an export, the phone shows a small reminder. The user can ignore it. It never shows during a round.
