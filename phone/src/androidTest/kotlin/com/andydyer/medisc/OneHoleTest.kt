@@ -73,9 +73,9 @@ class OneHoleTest {
         tap("In the\nbasket")
         see("Hole 1: 3 (0)")
 
-        tap("Hole 2 ›")
-        see("Hole 2")
-        tap("Hole 2 ▾")
+        tap("Hole 2")
+        screen.waitUntilDoesNotExist(hasText("Hole 1: 3 (0)"), 15_000)
+        tap("Hole 2")
         tap("Finish the round")
         see("Finish the round?")
         tap("Finish the round")

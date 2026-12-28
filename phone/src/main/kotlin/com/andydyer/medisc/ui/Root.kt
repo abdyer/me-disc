@@ -1,12 +1,11 @@
 package com.andydyer.medisc.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -144,16 +142,7 @@ fun Root(controller: PhoneController) {
         }
         if (view.resume == Resume.ASK_ABOUT_OLD_ROUND) OldRoundSheet(ui, view)
         ui.toast?.let {
-            Text(
-                it,
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .safeDrawingPadding()
-                    .padding(top = 76.dp, start = 16.dp, end = 16.dp)
-                    .background(Color(0xFF22271F), RoundedCornerShape(14.dp))
-                    .padding(14.dp),
-                color = Color.White,
-            )
+            Snackbar(Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 76.dp, start = 16.dp, end = 16.dp)) { Text(it) }
         }
     }
 }

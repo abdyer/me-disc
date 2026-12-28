@@ -200,10 +200,6 @@ fun PlainDrawing(
     }
 }
 
-private val lineColor = Color(0xFF24508A)
-private val penaltyColor = Color(0xFFA62A1D)
-private val inkColor = Color(0xFF26301F)
-private val paper = Color(0xFFF0F3EA)
 
 private fun DrawScope.drawHole(
     facts: HoleFacts,
@@ -213,7 +209,7 @@ private fun DrawScope.drawHole(
     scale: Double,
     place: (GeoPoint) -> Offset,
 ) {
-    drawRect(paper)
+    drawRect(GolfColors.paper)
     val dashes = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))
     fun meters(value: Double) = (value * scale).toFloat()
 
@@ -221,18 +217,18 @@ private fun DrawScope.drawHole(
         val style = TextStyle(color = color, fontSize = size.sp, fontWeight = FontWeight.Bold)
         val layout = measurer.measure(value, style)
         val corner = at - Offset(layout.size.width / 2f, layout.size.height / 2f)
-        if (halo) drawRect(paper.copy(alpha = 0.8f), corner, Size(layout.size.width.toFloat(), layout.size.height.toFloat()))
+        if (halo) drawRect(GolfColors.paper.copy(alpha = 0.8f), corner, Size(layout.size.width.toFloat(), layout.size.height.toFloat()))
         drawText(layout, topLeft = corner)
     }
 
     val basket = facts.basketPosition?.let { place(GeoPoint(it.lat, it.lng)) }
     if (basket != null) {
         drawCircle(Color.White, meters(CIRCLE_2_M), basket)
-        drawCircle(inkColor, meters(CIRCLE_2_M), basket, style = Stroke(1.5.dp.toPx(), pathEffect = dashes))
-        drawCircle(inkColor, meters(CIRCLE_1_M), basket, style = Stroke(1.5.dp.toPx()))
+        drawCircle(GolfColors.pictureInk, meters(CIRCLE_2_M), basket, style = Stroke(1.5.dp.toPx(), pathEffect = dashes))
+        drawCircle(GolfColors.pictureInk, meters(CIRCLE_1_M), basket, style = Stroke(1.5.dp.toPx()))
         if (meters(CIRCLE_1_M) > 40.dp.toPx()) {
-            text("33 ft", basket - Offset(0f, meters(CIRCLE_1_M)), Colors.dim, 11)
-            text("66 ft", basket - Offset(0f, meters(CIRCLE_2_M)), Colors.dim, 11)
+            text("33 ft", basket - Offset(0f, meters(CIRCLE_1_M)), GolfColors.pictureNote, 11)
+            text("66 ft", basket - Offset(0f, meters(CIRCLE_2_M)), GolfColors.pictureNote, 11)
         }
     }
 
@@ -241,40 +237,40 @@ private fun DrawScope.drawHole(
         val to = thrown.end?.let { place(GeoPoint(it.lat, it.lng)) } ?: continue
         val penalty = thrown.penalty != null
         drawLine(
-            if (penalty) penaltyColor else lineColor, from, to, 2.5.dp.toPx(),
+            if (penalty) GolfColors.penaltyLine else GolfColors.throwLine, from, to, 2.5.dp.toPx(),
             pathEffect = if (penalty) dashes else null,
         )
         if (thrown.distanceM != null && (to - from).getDistance() > 70.dp.toPx()) {
-            text(feet(thrown.distanceM), (from + to) / 2f, lineColor)
+            text(feet(thrown.distanceM), (from + to) / 2f, GolfColors.throwLine)
         }
     }
 
     facts.teePosition?.let {
         val tee = place(GeoPoint(it.lat, it.lng))
         val size = Size(22.dp.toPx(), 14.dp.toPx())
-        drawRect(inkColor, tee - Offset(size.width / 2, size.height / 2), size)
-        text("Tee ${facts.tee.name}", tee + Offset(0f, 18.dp.toPx()), inkColor)
+        drawRect(GolfColors.pictureInk, tee - Offset(size.width / 2, size.height / 2), size)
+        text("Tee ${facts.tee.name}", tee + Offset(0f, 18.dp.toPx()), GolfColors.pictureInk)
     }
     if (basket != null) {
-        drawCircle(Colors.yellow, 11.dp.toPx(), basket)
-        drawCircle(Colors.yellowInk, 11.dp.toPx(), basket, style = Stroke(2.dp.toPx()))
+        drawCircle(GolfColors.basket, 11.dp.toPx(), basket)
+        drawCircle(GolfColors.onBasket, 11.dp.toPx(), basket, style = Stroke(2.dp.toPx()))
         val arm = 5.dp.toPx()
-        drawLine(Colors.yellowInk, basket - Offset(arm, 0f), basket + Offset(arm, 0f), 2.dp.toPx())
-        drawLine(Colors.yellowInk, basket - Offset(0f, arm), basket + Offset(0f, arm), 2.dp.toPx())
+        drawLine(GolfColors.onBasket, basket - Offset(arm, 0f), basket + Offset(arm, 0f), 2.dp.toPx())
+        drawLine(GolfColors.onBasket, basket - Offset(0f, arm), basket + Offset(0f, arm), 2.dp.toPx())
     }
     oldLie?.let {
-        drawCircle(penaltyColor, 13.dp.toPx(), place(it), style = Stroke(2.dp.toPx(), pathEffect = dashes))
+        drawCircle(GolfColors.penaltyLine, 13.dp.toPx(), place(it), style = Stroke(2.dp.toPx(), pathEffect = dashes))
     }
     for (thrown in facts.throws) {
         val lie = thrown.lie?.let { place(GeoPoint(it.lat, it.lng)) } ?: continue
         drawCircle(Color.White, 13.dp.toPx(), lie)
-        drawCircle(if (thrown.penalty != null) penaltyColor else lineColor, 11.5.dp.toPx(), lie)
+        drawCircle(if (thrown.penalty != null) GolfColors.penaltyLine else GolfColors.throwLine, 11.5.dp.toPx(), lie)
         text("${thrown.number}", lie, Color.White, halo = false)
     }
     me?.let {
         val point = place(it.point)
-        drawCircle(Color(0x332A6FDB), meters(it.errorM), point)
+        drawCircle(GolfColors.me.copy(alpha = 0.2f), meters(it.errorM), point)
         drawCircle(Color.White, 9.dp.toPx(), point)
-        drawCircle(Color(0xFF2A6FDB), 7.dp.toPx(), point)
+        drawCircle(GolfColors.me, 7.dp.toPx(), point)
     }
 }

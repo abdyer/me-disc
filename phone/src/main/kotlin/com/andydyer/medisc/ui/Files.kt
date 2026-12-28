@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -125,26 +126,22 @@ class Files(
             ImportCheck.NotDuringARound ->
                 Notice("Finish the round first", "You cannot replace the data during a round.", close)
         }
-        if (askGoBack) Sheet({ askGoBack = false }) {
-            SheetTitle("Go back to the old data?")
-            Text(
-                "The app has ${count(view.data.rounds.size, "round")} now. The old data and the present data exchange " +
-                    "places, thus you can reverse this.",
-            )
-            Tap("Go back to the old data", {
+        if (askGoBack) AskDialog(
+            title = "Go back to the old data?",
+            text = "The app has ${count(view.data.rounds.size, "round")} now. The old data and the present data exchange " +
+                "places, thus you can reverse this.",
+            close = "Cancel",
+            onClose = { askGoBack = false },
+            confirm = "Go back to the old data",
+            onConfirm = {
                 askGoBack = false
                 ui.ask({ goBackToOldData() }) { ui.toast = if (it) "The app has the old data." else "The app cannot read the old data." }
-            }, Modifier.wide(), Look.PRIMARY, height = 60.dp)
-            Tap("Cancel", { askGoBack = false }, Modifier.wide(), height = 56.dp)
-        }
+            },
+        )
     }
 
     @Composable
-    private fun Notice(title: String, text: String, onClose: () -> Unit) = Sheet(onClose) {
-        SheetTitle(title)
-        Text(text)
-        Tap("OK", onClose, Modifier.wide(), Look.PRIMARY)
-    }
+    private fun Notice(title: String, text: String, onClose: () -> Unit) = AskDialog(title, text, close = "OK", onClose = onClose)
 }
 
 @Composable
@@ -177,7 +174,7 @@ fun SettingsScreen(ui: Ui, view: PhoneView) {
         }
         Panel("Automatic backup") {
             Fact("Android last asked for the data", files.backup.lastAskedMs?.let(::date) ?: "–")
-            files.backupWarning?.let { Text("! $it", fontWeight = FontWeight.Bold, color = Colors.penaltyInk) }
+            files.backupWarning?.let { Text("! $it", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error) }
             Small("This date does not prove that the copy arrived. Thus also make an export.")
         }
         Panel("About") {

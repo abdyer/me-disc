@@ -3,7 +3,6 @@ package com.andydyer.medisc.ui
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,8 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,16 +35,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.andydyer.medisc.BuildConfig
+import com.andydyer.medisc.R
 import com.andydyer.medisc.platform.networkState
-import com.andydyer.medisc.shared.label
 import com.andydyer.medisc.shared.Band
 import com.andydyer.medisc.shared.HoleView
 import com.andydyer.medisc.shared.MarkState
@@ -51,6 +55,7 @@ import com.andydyer.medisc.shared.PuttChoice
 import com.andydyer.medisc.shared.Question
 import com.andydyer.medisc.shared.SavedMessage
 import com.andydyer.medisc.shared.SiteKind
+import com.andydyer.medisc.shared.label
 import com.andydyer.medisc.shared.metersToFeet
 import com.andydyer.medisc.shared.total
 import kotlinx.coroutines.launch
@@ -108,9 +113,9 @@ fun LiveScreen(ui: Ui, view: PhoneView) {
         onConflict = { sheet = HoleSheet.Conflict },
         onSheet = { sheet = it },
         extra = {
-            if (!permission) Tap("Allow the precise position", { ask.launch(permissions) }, look = Look.CARD, size = 14.sp)
+            if (!permission) Tap("Allow the precise position", { ask.launch(permissions) }, look = Look.PLAIN)
             view.watchHole?.let { watch ->
-                Tap("Watch: hole ${watch.name} ›", { ui.run { goTo(watch.id) } }, look = Look.CARD, size = 14.sp)
+                Tap("Watch: hole ${watch.name}", { ui.run { goTo(watch.id) } }, iconAfter = R.drawable.ic_next)
             }
         },
     ) {
@@ -125,6 +130,7 @@ fun LiveScreen(ui: Ui, view: PhoneView) {
 }
 
 /** The picture fills the screen. The panels are above it. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HoleFrame(
     view: PhoneView,
@@ -164,20 +170,26 @@ private fun HoleFrame(
         Column(Modifier.statusBarsPadding().padding(10.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Card(Modifier.onSizeChanged { top = with(density) { it.height.toDp() } + 60.dp }) {
                 Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Tap("‹", { onPrevious?.invoke() }, enabled = onPrevious != null, size = 22.sp, description = "Previous hole")
-                    Surface(onName, Modifier.weight(1f), color = Color.Transparent) {
+                    IconTap(R.drawable.ic_previous, "Previous hole", { onPrevious?.invoke() }, enabled = onPrevious != null)
+                    Surface(onName, Modifier.weight(1f), shape = MaterialTheme.shapes.medium, color = Color.Transparent) {
                         Column(Modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Hole ${hole.name} ▾", fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
-                            Text(note, color = Colors.dim, fontSize = 14.sp, textAlign = TextAlign.Center)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Hole ${hole.name}", style = MaterialTheme.typography.titleLarge)
+                                Icon(painterResource(R.drawable.ic_open_menu), null)
+                            }
+                            Text(
+                                note, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                            )
                         }
                     }
-                    Tap("›", { onNext?.invoke() }, enabled = onNext != null, size = 22.sp, description = "Next hole")
+                    IconTap(R.drawable.ic_next, "Next hole", { onNext?.invoke() }, enabled = onNext != null)
                 }
             }
             Row(verticalAlignment = Alignment.Top) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (hole.live) DistanceCard(hole)
-                    if (hole.conflict != null) Tap("check", onConflict, look = Look.BASKET, size = 14.sp, description = "check: two scores")
+                    if (hole.conflict != null) Tap("check", onConflict, look = Look.BASKET, description = "check: two scores")
                     if (hole.live && !view.watchConnected) SignText("no watch")
                     if (BuildConfig.HAS_MAPS_KEY && !online) SignText("no network: plain drawing")
                     if (BuildConfig.HAS_MAPS_KEY && online && mapFailed) SignText("no map: plain drawing")
@@ -185,10 +197,7 @@ private fun HoleFrame(
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (mapPossible) Row(Modifier.background(Colors.plain, RoundedCornerShape(14.dp))) {
-                        Tap("Map", { wantsMap = true }, look = if (wantsMap) Look.SELECTED else Look.PLAIN)
-                        Tap("Drawing", { wantsMap = false }, look = if (wantsMap) Look.PLAIN else Look.SELECTED)
-                    }
+                    if (mapPossible) Choice(listOf(true, false), wantsMap, { if (it) "Map" else "Drawing" }, Modifier.width(190.dp)) { wantsMap = it }
                     ZoomButtons(
                         onZoom = { closer ->
                             if (showMap) scope.launch { mapControls.zoom(if (closer) 1f else -1f) } else camera.zoom(if (closer) 1.5 else 1 / 1.5)
@@ -201,7 +210,7 @@ private fun HoleFrame(
 
         Card(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { bottom = with(density) { it.height.toDp() } },
-            RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            BottomSheetDefaults.ExpandedShape,
         ) {
             Column(
                 Modifier.navigationBarsPadding().padding(12.dp),
@@ -216,15 +225,15 @@ private fun HoleFrame(
 fun PhoneView.me(hole: HoleView): Me? = position?.takeIf { hole.live }?.let { Me(GeoPoint(it.lat, it.lng), it.accuracyM) }
 
 @Composable
-private fun Card(modifier: Modifier = Modifier, shape: RoundedCornerShape = RoundedCornerShape(22.dp), content: @Composable () -> Unit) =
-    Surface(modifier, shape = shape, color = Color.White, shadowElevation = 4.dp, content = content)
+private fun Card(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.large, content: @Composable () -> Unit) =
+    Surface(modifier, shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 3.dp, content = content)
 
 @Composable
-fun ZoomButtons(onZoom: (closer: Boolean) -> Unit, onFit: () -> Unit) = Card(shape = RoundedCornerShape(16.dp)) {
-    Column {
-        Tap("+", { onZoom(true) }, look = Look.CARD, size = 20.sp, description = "Zoom in")
-        Tap("−", { onZoom(false) }, look = Look.CARD, size = 20.sp, description = "Zoom out")
-        Tap("Fit", onFit, look = Look.CARD, size = 14.sp)
+fun ZoomButtons(onZoom: (closer: Boolean) -> Unit, onFit: () -> Unit) = Card {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton({ onZoom(true) }) { Icon(painterResource(R.drawable.ic_add), "Zoom in") }
+        IconButton({ onZoom(false) }) { Icon(painterResource(R.drawable.ic_remove), "Zoom out") }
+        Tap("Fit", onFit, look = Look.TEXT)
     }
 }
 
@@ -233,8 +242,8 @@ private fun DistanceCard(hole: HoleView) = Card {
     Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
         val distance = hole.distance
         val text = distance?.let { (if (it.approximate) "≈" else "") + "${metersToFeet(it.meters)} ft" } ?: "–"
-        val color = if (distance?.approximate == true) Color(0xFF9A4B00) else Colors.ink
-        Text(text, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, color = color)
+        val color = if (distance?.approximate == true) GolfColors.approximate else MaterialTheme.colorScheme.onSurface
+        Text(text, style = MaterialTheme.typography.displaySmall, color = color)
         val note = when {
             hole.facts.basketPosition == null -> "no basket position"
             distance == null -> "finding GPS"
@@ -250,12 +259,12 @@ private fun ScoreRow(
     score: String, canUndo: Boolean, onMinus: () -> Unit, onPlus: () -> Unit, onUndo: () -> Unit,
     middle: @Composable () -> Unit = {},
 ) = Line {
-    Tap("−", onMinus, size = 24.sp, description = "Score minus")
+    IconTap(R.drawable.ic_remove, "Score minus", onMinus)
     Column(Modifier.widthIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Label("Score")
-        Text(score, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+        Text(score, style = MaterialTheme.typography.headlineSmall)
     }
-    Tap("+", onPlus, size = 24.sp, description = "Score plus")
+    IconTap(R.drawable.ic_add, "Score plus", onPlus)
     Spacer(Modifier.weight(1f))
     middle()
     Tap("Undo", onUndo, enabled = canUndo)
@@ -275,11 +284,8 @@ private fun PlayControls(ui: Ui, hole: HoleView, onSheet: (HoleSheet) -> Unit) {
         }
         is Question.PuttRange -> {
             Label("Putt range of the next throw")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (PUTT_RANGES + PuttChoice.NOT_A_PUTT).forEach { choice ->
-                    val look = if (choice == question.suggested) Look.SELECTED else Look.PLAIN
-                    Tap(choice.label, { ui.run { answerPutt(question.afterThrowId, choice) } }, Modifier.weight(1f), look, size = 14.sp)
-                }
+            Choice(PUTT_RANGES + PuttChoice.NOT_A_PUTT, question.suggested, { it.label }, Modifier.wide()) { choice ->
+                ui.run { answerPutt(question.afterThrowId, choice) }
             }
         }
     }
@@ -292,11 +298,8 @@ private fun PlayControls(ui: Ui, hole: HoleView, onSheet: (HoleSheet) -> Unit) {
             MarkState.MARKED -> "Marked ✓"
             MarkState.READY -> if (hole.band == Band.MISSED_AND_BASKET) "Missed, Mark" else "Mark"
         }
-        Tap(
-            text, { ui.run { mark() } }, Modifier.weight(1.4f), Look.PRIMARY, height = 76.dp,
-            size = if (hole.markState == MarkState.FINDING) 17.sp else 22.sp,
-        )
-        Tap("In the\nbasket", { ui.run { inBasket() } }, Modifier.weight(1f), Look.BASKET, height = 76.dp, size = 18.sp, description = "In the basket")
+        Tap(text, { ui.run { mark() } }, Modifier.weight(1.4f), Look.PRIMARY, height = 76.dp)
+        Tap("In the\nbasket", { ui.run { inBasket() } }, Modifier.weight(1f), Look.BASKET, height = 76.dp, description = "In the basket")
     }
     if (hole.started) Tap("Throws (${hole.throws.size})", { onSheet(HoleSheet.Throws(hole.holeId)) }, Modifier.wide(), Look.TEXT)
 }
@@ -307,11 +310,12 @@ private fun EndedControls(ui: Ui, hole: HoleView, onNext: () -> Unit) {
     val difference = hole.score - hole.par
     Text(
         "Hole ${hole.name}: ${hole.score} (${overPar(difference)})", Modifier.wide(),
-        textAlign = TextAlign.Center, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge,
     )
     ScoreRow("${hole.score}", hole.canUndo, { ui.run { minus() } }, { ui.run { plus() } }, { ui.run { undo() } })
-    val text = hole.nextHole?.let { "Hole ${it.name} ›" } ?: "Finish the round"
-    Tap(text, onNext, Modifier.wide(), Look.PRIMARY, height = 76.dp, size = 22.sp)
+    val next = hole.nextHole
+    val text = if (next == null) "Finish the round" else "Hole ${next.name}"
+    Tap(text, onNext, Modifier.wide(), Look.PRIMARY, height = 76.dp, iconAfter = R.drawable.ic_next.takeIf { next != null })
 }
 
 @Composable
@@ -320,7 +324,7 @@ private fun SitePrompt(ui: Ui, site: SiteKind) {
     val text = "The $name has no position. Stand at the $name."
     Label(text)
     Line {
-        Tap("Mark the $name", { ui.mark { markFirst(site) } }, Modifier.weight(1f), Look.SELECTED)
+        Tap("Mark the $name", { ui.mark { markFirst(site) } }, Modifier.weight(1f), Look.PRIMARY)
         Tap("Skip", { ui.run { skipPrompt(site) } })
     }
 }
@@ -343,7 +347,7 @@ fun PastHoleScreen(ui: Ui, view: PhoneView, roundId: String, holeId: String) {
         onName = { sheet = HoleSheet.PastTee },
         onConflict = { sheet = HoleSheet.Conflict },
         onSheet = { sheet = it },
-        extra = { Tap("Scorecard", ui::back, look = Look.CARD, size = 14.sp) },
+        extra = { Tap("Scorecard", ui::back, look = Look.PLAIN) },
     ) {
         ScoreRow(
             if (hole.started) "${hole.score}" else "–", hole.canUndo,

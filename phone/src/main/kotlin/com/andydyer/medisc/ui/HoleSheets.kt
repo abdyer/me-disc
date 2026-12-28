@@ -1,16 +1,16 @@
 package com.andydyer.medisc.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,9 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.andydyer.medisc.R
 import com.andydyer.medisc.shared.ConflictView
 import com.andydyer.medisc.shared.Device
 import com.andydyer.medisc.shared.HoleRef
@@ -90,17 +91,6 @@ fun HoleSheets(ui: Ui, view: PhoneView, hole: HoleView, sheet: HoleSheet?, onShe
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Chips(content: @Composable () -> Unit) = FlowRow(
-    horizontalArrangement = Arrangement.spacedBy(6.dp),
-    verticalArrangement = Arrangement.spacedBy(6.dp),
-) { content() }
-
-@Composable
-private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) =
-    Tap(text, onClick, look = if (selected) Look.SELECTED else Look.PLAIN, size = 14.sp)
-
 @Composable
 private fun PenaltySheet(ui: Ui, holeId: String, onSheet: (HoleSheet?) -> Unit) = Sheet({ onSheet(null) }) {
     SheetTitle("Penalty: which reason?")
@@ -132,7 +122,7 @@ private fun HoleMenu(ui: Ui, view: PhoneView, hole: HoleView, onSheet: (HoleShee
         hole.facts.hole.tees.forEach { tee ->
             Chip(tee.name, tee.id == hole.facts.tee.id) { ui.run { setTee(hole.roundId, hole.holeId, tee.id) } }
         }
-        Tap("+ Tee", { onSheet(HoleSheet.NewTee) }, look = Look.TEXT)
+        AssistChip({ onSheet(HoleSheet.NewTee) }, { Text("New tee") }, leadingIcon = { Icon(painterResource(R.drawable.ic_add), null) })
     }
     Line {
         Text("Par of tee ${hole.teeName}", Modifier.weight(1f))
@@ -149,7 +139,7 @@ private fun HoleMenu(ui: Ui, view: PhoneView, hole: HoleView, onSheet: (HoleShee
                 } else {
                     onSheet(HoleSheet.MarkAgain(site))
                 }
-            }, Modifier.weight(1f), size = 14.sp)
+            }, Modifier.weight(1f))
         }
     }
     view.holeStats(hole.holeId, hole.facts.tee.id)?.let {
@@ -249,10 +239,10 @@ private fun ConflictChoice(ui: Ui, hole: HoleView, conflict: ConflictView) {
 
 @Composable
 private fun Version(name: String, version: VersionSummary, modifier: Modifier, onClick: () -> Unit) =
-    Surface(onClick, modifier, shape = RoundedCornerShape(14.dp), color = Colors.plain) {
-        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    ElevatedCard(onClick, modifier) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(name)
-            Text("${version.score}", fontSize = 44.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold)
+            Text("${version.score}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
             Small(count(version.throws, "throw"))
         }
     }
@@ -268,24 +258,22 @@ private fun ThrowList(ui: Ui, hole: HoleView, onSheet: (HoleSheet?) -> Unit) = S
     UndoTitle(ui, hole, "Hole ${hole.name}: ${count(hole.throws.size, "throw")}, score ${hole.score}", onSheet)
     @Composable
     fun add(after: ThrowFacts?) = Tap(
-        "+ Add a throw here", { ui.run { addThrow(hole.roundId, hole.holeId, after?.id) } },
-        Modifier.wide(), Look.TEXT, size = 13.sp,
+        "Add a throw here", { ui.run { addThrow(hole.roundId, hole.holeId, after?.id) } },
+        Modifier.wide(), Look.TEXT, icon = R.drawable.ic_add,
     )
     add(null)
     hole.throws.forEach { thrown ->
-        CardTap({ onSheet(HoleSheet.Details(hole.holeId, thrown.id)) }) {
-            Number(thrown)
-            Column(Modifier.weight(1f)) {
-                Text(if (thrown.distanceM == null) thrown.place() else "${feet(thrown.distanceM)} · ${thrown.place()}", fontWeight = FontWeight.Bold)
-                val facts = listOfNotNull(
-                    thrown.penalty?.let { "${it.label} +1" },
-                    thrown.zone?.takeIf { it != Zone.BASKET && it != Zone.OUT_OF_BOUNDS }?.label,
-                    thrown.putt?.let { if (it.choice == PuttChoice.NOT_A_PUTT) it.choice.label else "putt ${it.choice.label}" },
-                )
-                if (facts.isNotEmpty()) Small(facts.joinToString(" · "))
-            }
-            Text("›", fontSize = 22.sp)
-        }
+        val facts = listOfNotNull(
+            thrown.penalty?.let { "${it.label} +1" },
+            thrown.zone?.takeIf { it != Zone.BASKET && it != Zone.OUT_OF_BOUNDS }?.label,
+            thrown.putt?.let { if (it.choice == PuttChoice.NOT_A_PUTT) it.choice.label else "putt ${it.choice.label}" },
+        )
+        ItemCard(
+            title = if (thrown.distanceM == null) thrown.place() else "${feet(thrown.distanceM)} · ${thrown.place()}",
+            note = facts.joinToString(" · ").ifEmpty { null },
+            onClick = { onSheet(HoleSheet.Details(hole.holeId, thrown.id)) },
+            leading = { Number(thrown) },
+        )
         if (!thrown.inBasket) add(thrown)
     }
 }
@@ -293,13 +281,14 @@ private fun ThrowList(ui: Ui, hole: HoleView, onSheet: (HoleSheet?) -> Unit) = S
 @Composable
 private fun Number(thrown: ThrowFacts) {
     val color = when {
-        thrown.inBasket -> Colors.yellow
-        thrown.penalty != null -> Color(0xFFA62A1D)
-        thrown.unplaced -> Colors.dim
-        else -> Color(0xFF24508A)
+        thrown.inBasket -> GolfColors.basket
+        thrown.penalty != null -> GolfColors.penaltyLine
+        thrown.unplaced -> MaterialTheme.colorScheme.secondary
+        else -> GolfColors.throwLine
     }
-    Box(Modifier.size(28.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
-        Text("${thrown.number}", color = if (thrown.inBasket) Colors.yellowInk else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    val ink = if (thrown.inBasket) GolfColors.onBasket else Color.White
+    Surface(Modifier.size(32.dp), CircleShape, color, ink) {
+        Box(contentAlignment = Alignment.Center) { Text("${thrown.number}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -333,7 +322,7 @@ private fun ThrowDetails(ui: Ui, hole: HoleView, thrown: ThrowFacts, onSheet: (H
         Label("Lie after this throw")
         Chips {
             val text = if (thrown.lie == null) "Set the position" else "Move the lie"
-            Tap(text, { onSheet(null); ui.open(Screen.MoveLie(round, id, thrown.id)) }, look = Look.PRIMARY, size = 14.sp)
+            Tap(text, { onSheet(null); ui.open(Screen.MoveLie(round, id, thrown.id)) }, look = Look.PRIMARY)
             if (thrown.penalty != null) {
                 val previous = thrown.source.lie == Lie.Previous
                 Chip("Previous lie", previous) {
@@ -369,8 +358,8 @@ private fun ThrowDetails(ui: Ui, hole: HoleView, thrown: ThrowFacts, onSheet: (H
     }
     Line {
         val before = hole.throws.getOrNull(thrown.number - 2)?.id
-        Tap("Add a throw before", { ui.run { addThrow(round, id, before) } }, Modifier.weight(1f), size = 14.sp)
-        if (!thrown.inBasket) Tap("Add a throw after", { ui.run { addThrow(round, id, thrown.id) } }, Modifier.weight(1f), size = 14.sp)
+        Tap("Add a throw before", { ui.run { addThrow(round, id, before) } }, Modifier.weight(1f))
+        if (!thrown.inBasket) Tap("Add a throw after", { ui.run { addThrow(round, id, thrown.id) } }, Modifier.weight(1f))
     }
     val remove = if (thrown.inBasket) "Remove. The hole is then not ended" else "Remove this throw"
     Tap(remove, { ui.run { removeThrow(round, id, thrown.id) }; onSheet(HoleSheet.Throws(id)) }, Modifier.wide(), Look.PENALTY)

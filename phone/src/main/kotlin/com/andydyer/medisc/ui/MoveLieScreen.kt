@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +22,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.andydyer.medisc.shared.Device
 import com.andydyer.medisc.shared.HoleFacts
 import com.andydyer.medisc.shared.Lie
@@ -70,7 +68,7 @@ fun MoveLieScreen(ui: Ui, view: PhoneView, screen: Screen.MoveLie) {
         }
         Panel(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(10.dp)) {
             val verb = if (old == null) "Set" else "Move"
-            Text("$verb the lie after throw ${thrown.number}", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("$verb the lie after throw ${thrown.number}", style = MaterialTheme.typography.titleMedium)
             Line {
                 Distance(feet(result.distanceM), "throw ${thrown.number}")
                 Distance(feet(result.lieToBasketM), result.lieToBasketM?.let(::circleOf)?.label ?: "to the basket")
@@ -102,14 +100,14 @@ fun MoveLieScreen(ui: Ui, view: PhoneView, screen: Screen.MoveLie) {
 
 @Composable
 private fun RowScope.Distance(value: String, label: String) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text(value, style = MaterialTheme.typography.titleLarge)
     Small(label)
 }
 
 @Composable
 private fun Panel(modifier: Modifier, content: @Composable () -> Unit) =
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), color = Color.White, shadowElevation = 4.dp) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 3.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 
 /** An unplaced throw starts halfway between the known lies before and after it. */

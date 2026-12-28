@@ -101,27 +101,27 @@ fun SatelliteMap(facts: HoleFacts, me: Me?, controls: MapControls, insets: Inset
         ) {
             val dashes = remember { listOf(Dash(20f), Gap(14f)) }
             facts.basketPosition?.let { basket ->
-                Circle(basket.toLatLng(), radius = CIRCLE_1_M, strokeColor = Color.White, strokeWidth = 4f)
-                Circle(basket.toLatLng(), radius = CIRCLE_2_M, strokeColor = Color.White, strokeWidth = 4f, strokePattern = dashes)
+                Circle(basket.toLatLng(), radius = CIRCLE_1_M, fillColor = Color.Transparent, strokeColor = Color.White, strokeWidth = 4f)
+                Circle(basket.toLatLng(), radius = CIRCLE_2_M, fillColor = Color.Transparent, strokeColor = Color.White, strokeWidth = 4f, strokePattern = dashes)
             }
             facts.throws.forEach { thrown ->
                 val start = thrown.start ?: return@forEach
                 val end = thrown.end ?: return@forEach
                 Polyline(
                     listOf(start.toLatLng(), end.toLatLng()),
-                    color = if (thrown.penalty == null) Color.White else Color(0xFFFF9C8F),
+                    color = if (thrown.penalty == null) Color.White else GolfColors.penaltyLineOnMap,
                     pattern = if (thrown.penalty == null) null else dashes,
                     width = 7f,
                 )
             }
-            facts.teePosition?.let { Point(it.toLatLng(), "T", Color(0xFF26301F), Color.White) }
-            facts.basketPosition?.let { Point(it.toLatLng(), "+", Colors.yellow, Colors.yellowInk) }
+            facts.teePosition?.let { Point(it.toLatLng(), "T", GolfColors.pictureInk, Color.White) }
+            facts.basketPosition?.let { Point(it.toLatLng(), "+", GolfColors.basket, GolfColors.onBasket) }
             facts.throws.forEachIndexed { index, thrown ->
                 val lie = thrown.lie ?: return@forEachIndexed
-                val color = if (thrown.penalty == null) Color(0xFF24508A) else Color(0xFFA62A1D)
+                val color = if (thrown.penalty == null) GolfColors.throwLine else GolfColors.penaltyLine
                 Point(lie.toLatLng(), "${thrown.number}", color, Color.White) { onThrow(index) }
             }
-            me?.let { Point(it.point.toLatLng(), "", Color(0xFF2A6FDB), Color.White) }
+            me?.let { Point(it.point.toLatLng(), "", GolfColors.me, Color.White) }
         }
     }
 }

@@ -19,7 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.rememberAmbientModeManager
-import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.AppScaffold
 import com.andydyer.medisc.shared.WatchPage
 import kotlinx.coroutines.delay
 
@@ -30,9 +30,10 @@ class MainActivity : ComponentActivity() {
         // A check on a phone emulator does not have the ambient mode of a watch.
         val isWatch = packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
         setContent {
-            MaterialTheme {
+            MeDiscTheme {
                 val ambient = isWatch && rememberAmbientModeManager().currentAmbientMode is AmbientMode.Ambient
-                WatchRoot(controller, ambient)
+                // Only the lists show the time. The top of the hole screen has the name of the hole.
+                AppScaffold(timeText = {}) { WatchRoot(controller, ambient) }
             }
         }
     }

@@ -1,11 +1,15 @@
 package com.andydyer.medisc.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,17 +18,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.andydyer.medisc.shared.label
+import com.andydyer.medisc.R
 import com.andydyer.medisc.shared.Course
 import com.andydyer.medisc.shared.PhoneView
 import com.andydyer.medisc.shared.Round
 import com.andydyer.medisc.shared.SavedMessage
+import com.andydyer.medisc.shared.label
 import com.andydyer.medisc.shared.total
 
 fun Modifier.wide() = fillMaxWidth()
@@ -41,11 +45,11 @@ fun HomeScreen(ui: Ui, view: PhoneView) {
         val live = view.live
         if (live != null) {
             val text = "${live.course.name} · Hole ${view.hole?.name} · Total ${live.total().overPar()}"
-            PlayButton("Continue the round ›", text) { ui.open(Screen.Live) }
+            PlayButton("Continue the round", text) { ui.open(Screen.Live) }
         } else {
             val course = view.lastCourse!!
             val note = if (view.data.rounds.isEmpty()) "No rounds yet" else "The course of the last round"
-            PlayButton("Play ${course.name} ›", note) { ui.open(Screen.StartRound(course.id)) }
+            PlayButton("Play ${course.name}", note) { ui.open(Screen.StartRound(course.id)) }
         }
         if (view.showExportReminder) {
             Message("${view.roundsSinceExport} finished rounds without an export.") {
@@ -56,7 +60,7 @@ fun HomeScreen(ui: Ui, view: PhoneView) {
         val others = view.data.courses.filter { it.id != (live?.course ?: view.lastCourse)?.id }
         Label("Other courses")
         others.forEach { CourseCard(ui, view, it) }
-        Tap("+ New course", { ui.open(Screen.NewCourse) }, Modifier.wide())
+        Tap("New course", { ui.open(Screen.NewCourse) }, Modifier.wide(), icon = R.drawable.ic_add)
         if (view.data.finished.isNotEmpty()) {
             Label("Last rounds")
             view.data.finished.take(3).forEach { RoundCard(ui, view, it) }
@@ -86,10 +90,14 @@ private fun EmptyHome(ui: Ui, view: PhoneView, files: Files) {
 
 @Composable
 private fun PlayButton(title: String, note: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = Colors.green, contentColor = Color.White, shape = RoundedCornerShape(20.dp), modifier = Modifier.wide()) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 24.dp)) {
-            Text(title, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
-            Text(note, fontSize = 14.sp)
+    val colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
+    Card(onClick, Modifier.wide(), shape = MaterialTheme.shapes.extraLarge, colors = colors) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                Text(note, style = MaterialTheme.typography.bodyMedium)
+            }
+            Icon(painterResource(R.drawable.ic_next), null)
         }
     }
 }
@@ -134,17 +142,20 @@ fun BothMarkedMessage(ui: Ui, message: SavedMessage.BothMarked) {
 
 @Composable
 private fun CourseCard(ui: Ui, view: PhoneView, course: Course) {
-    CardTap({ if (view.live == null) ui.open(Screen.StartRound(course.id)) else ui.toast = "Finish the round before you start a new one." }) {
-        Column(Modifier.weight(1f)) {
-            Text(course.name, fontWeight = FontWeight.Bold)
-            val last = view.data.finished.firstOrNull { it.courseId == course.id }
-            val round = last?.let { round ->
-                val total = view.data.state(round).total()
-                "Last round ${date(round.startedAtMs)}: ${total.score} (${total.overPar()})"
-            } ?: "No rounds yet"
-            Small("${count(course.visibleHoles.size, "hole")} · $round")
-        }
-    }
+    val round = view.data.finished.firstOrNull { it.courseId == course.id }?.let { round ->
+        val total = view.data.state(round).total()
+        "Last round ${date(round.startedAtMs)}: ${total.score} (${total.overPar()})"
+    } ?: "No rounds yet"
+    ItemCard(course.name, "${count(course.visibleHoles.size, "hole")} · $round", {
+        if (view.live == null) ui.open(Screen.StartRound(course.id)) else ui.toast = "Finish the round before you start a new one."
+    })
+}
+
+/** A choice between tee names. Many names do not have space in one row. */
+@Composable
+fun TeeChoice(names: List<String>, selected: String, onSelect: (String) -> Unit) {
+    if (names.size <= 3) Choice(names, selected, { "Tee $it" }, Modifier.wide(), onSelect)
+    else Chips { names.forEach { name -> Chip("Tee $name", name == selected) { onSelect(name) } } }
 }
 
 /** The tee name of a round, or all of them if the player changed the tee on a hole. */
@@ -158,16 +169,18 @@ fun PhoneView.teeNames(round: Round): String {
 fun RoundCard(ui: Ui, view: PhoneView, round: Round) {
     val state = view.data.state(round)
     val total = state.total()
-    CardTap({ ui.open(Screen.Summary(round.id)) }) {
-        Column(Modifier.weight(1f)) {
-            Text(state.course.name, fontWeight = FontWeight.Bold)
-            val part = if (total.endedHoles < total.holes) " · ${total.endedHoles} of ${total.holes} holes" else ""
-            Small("${date(round.startedAtMs)} · Tee ${view.teeNames(round)}$part")
-        }
-        if (round.holes.any { it.hasConflict }) SignText("check")
-        Text("${total.score}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Small("(${total.overPar()})")
-    }
+    val part = if (total.endedHoles < total.holes) " · ${total.endedHoles} of ${total.holes} holes" else ""
+    ItemCard(
+        state.course.name, "${date(round.startedAtMs)} · Tee ${view.teeNames(round)}$part",
+        { ui.open(Screen.Summary(round.id)) },
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (round.holes.any { it.hasConflict }) SignText("check")
+                Text("${total.score}", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
+                Text("(${total.overPar()})", style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+    )
 }
 
 @Composable
@@ -182,28 +195,24 @@ fun NewCourseScreen(ui: Ui) {
     var holes by rememberSaveable { mutableIntStateOf(18) }
     var tees by rememberSaveable { mutableIntStateOf(1) }
     Page("New course", ui::back) {
-        Label("Name")
         OutlinedTextField(
             name, { name = it }, Modifier.wide(), singleLine = true,
+            label = { Text("Name") },
             placeholder = { Text("For example, West Fork") },
         )
         Label("Number of holes")
         Line {
-            Tap("−", { holes-- }, Modifier.weight(1f), enabled = holes > 1, size = 24.sp, description = "Fewer holes")
-            Text("$holes", Modifier.weight(1f), fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Tap("+", { holes++ }, Modifier.weight(1f), enabled = holes < 99, size = 24.sp, description = "More holes")
+            IconTap(R.drawable.ic_remove, "Fewer holes", { holes-- }, enabled = holes > 1)
+            Text("$holes", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            IconTap(R.drawable.ic_add, "More holes", { holes++ }, enabled = holes < 99)
         }
         Line {
             Tap("9 holes", { holes = 9 }, Modifier.weight(1f))
             Tap("18 holes", { holes = 18 }, Modifier.weight(1f))
         }
         Label("Tees on each hole")
-        Line {
-            listOf("One", "Two: A, B", "Three: A, B, C").forEachIndexed { index, text ->
-                val look = if (tees == index + 1) Look.SELECTED else Look.PLAIN
-                Tap(text, { tees = index + 1 }, Modifier.weight(1f), look, size = 14.sp)
-            }
-        }
+        val teeTexts = listOf("One", "Two: A, B", "Three: A, B, C")
+        Choice(listOf(1, 2, 3), tees, { teeTexts[it - 1] }, Modifier.wide()) { tees = it }
         Tap(
             "Add the course",
             { ui.ask({ addCourse(name, holes, tees) }) { ui.only(Screen.StartRound(it)) } },
@@ -238,26 +247,20 @@ fun StartRoundScreen(ui: Ui, view: PhoneView, courseId: String) {
         Small("${count(holes.size, "hole")} · $positions")
         if (teeNames.size > 1) {
             Label("Tee for the round")
-            teeNames.chunked(3).forEach { names ->
-                Line {
-                    names.forEach { name ->
-                        Tap("Tee $name", { tee = name }, Modifier.weight(1f), if (name == tee) Look.SELECTED else Look.PLAIN, height = 60.dp)
-                    }
-                }
-            }
+            TeeChoice(teeNames, tee) { tee = it }
             Small("You can change the tee on each hole.")
         }
         Label("First hole")
         Line {
-            Tap("‹", { first = (first + holes.size - 1) % holes.size }, size = 22.sp, description = "Earlier first hole")
-            Text("Hole ${holes[first].name}", Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Tap("›", { first = (first + 1) % holes.size }, size = 22.sp, description = "Later first hole")
+            IconTap(R.drawable.ic_previous, "Earlier first hole", { first = (first + holes.size - 1) % holes.size })
+            Text("Hole ${holes[first].name}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            IconTap(R.drawable.ic_next, "Later first hole", { first = (first + 1) % holes.size })
         }
         if (first > 0) Small("The round ends after hole ${holes[first - 1].name}.")
         Tap(
             "Start the round",
             { ui.ask({ startRound(courseId, tee, holes[first].id) }) { ui.only(Screen.Live) } },
-            Modifier.wide().padding(top = 14.dp), Look.PRIMARY, enabled = editable, height = 84.dp, size = 22.sp,
+            Modifier.wide().padding(top = 14.dp), Look.PRIMARY, enabled = editable, height = 84.dp,
         )
         if (!view.watchConnected) SignText("no watch")
         Text("Then tap “Start GPS” on the watch.")
@@ -272,22 +275,18 @@ fun EditCourseScreen(ui: Ui, view: PhoneView, courseId: String) {
         course.holes.forEach { hole ->
             if (hole.hidden) {
                 Line {
-                    Text("Hole ${hole.name} (hidden)", Modifier.weight(1f).padding(start = 14.dp), color = Colors.dim)
+                    Text(
+                        "Hole ${hole.name} (hidden)", Modifier.weight(1f).padding(start = 16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Tap("Show again", { ui.run { showHole(courseId, hole.id) } }, look = Look.TEXT)
                 }
             } else {
-                CardTap({ ui.open(Screen.EditHole(courseId, hole.id)) }) {
-                    Column(Modifier.weight(1f)) {
-                        Line {
-                            Text("Hole ${hole.name}", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            Text(hole.tees.joinToString(" · ") { "${it.name}: par ${it.par}" })
-                        }
-                        val absent = listOfNotNull("no basket position".takeIf { hole.basket.current == null }) +
-                            hole.tees.filter { it.site.current == null }.map { "no position for tee ${it.name}" }
-                        Small(if (absent.isEmpty()) "All positions marked" else absent.joinToString())
-                    }
-                    Text("›", fontSize = 22.sp)
-                }
+                val absent = listOfNotNull("no basket position".takeIf { hole.basket.current == null }) +
+                    hole.tees.filter { it.site.current == null }.map { "no position for tee ${it.name}" }
+                val pars = hole.tees.joinToString(" · ") { "${it.name}: par ${it.par}" }
+                val positions = if (absent.isEmpty()) "all positions marked" else absent.joinToString()
+                ItemCard("Hole ${hole.name}", "$pars\n$positions", { ui.open(Screen.EditHole(courseId, hole.id)) })
             }
         }
     }
@@ -311,7 +310,7 @@ fun EditHoleScreen(ui: Ui, view: PhoneView, courseId: String, holeId: String) {
         hole.tees.forEach { tee ->
             Panel(null) {
                 Line {
-                    Text("Tee ${tee.name}", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                    Text("Tee ${tee.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Tap("Rename", { edit = HoleEdit.RenameTee(tee.id, tee.name) }, look = Look.TEXT)
                 }
                 Line {
@@ -322,12 +321,12 @@ fun EditHoleScreen(ui: Ui, view: PhoneView, courseId: String, holeId: String) {
                 }
             }
         }
-        Tap("+ Add a tee", { edit = HoleEdit.AddTee }, Modifier.wide(), Look.TEXT)
+        Tap("Add a tee", { edit = HoleEdit.AddTee }, Modifier.wide(), Look.TEXT, icon = R.drawable.ic_add)
         val basket = if (hole.basket.current == null) "no position" else "position marked"
         Small("Basket: $basket. You mark a tee or a basket only during a round, at its place.")
         Line {
-            Tap("Add a hole before", { edit = HoleEdit.AddHole(after = false) }, Modifier.weight(1f), size = 14.sp)
-            Tap("Add a hole after", { edit = HoleEdit.AddHole(after = true) }, Modifier.weight(1f), size = 14.sp)
+            Tap("Add a hole before", { edit = HoleEdit.AddHole(after = false) }, Modifier.weight(1f))
+            Tap("Add a hole after", { edit = HoleEdit.AddHole(after = true) }, Modifier.weight(1f))
         }
         Tap(
             "Remove this hole", { ui.run { removeHole(courseId, holeId) }; ui.back() },

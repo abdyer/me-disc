@@ -1,31 +1,51 @@
 package com.andydyer.medisc.ui
 
-import androidx.compose.foundation.background
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.material3.SheetValue
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,14 +55,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.andydyer.medisc.R
 import com.andydyer.medisc.shared.RoundTotal
 import com.andydyer.medisc.shared.Share
 import com.andydyer.medisc.shared.Zone
@@ -50,52 +70,19 @@ import com.andydyer.medisc.shared.metersToFeet
 import java.text.DateFormat
 import java.util.Date
 
-/** The colors have a high contrast, because the player reads the screen in the sun. */
-object Colors {
-    val page = Color(0xFFF7F8F4)
-    val ink = Color(0xFF171B15)
-    val dim = Color(0xFF5D6658)
-    val green = Color(0xFF1F6B2E)
-    val greenText = Color(0xFF1F5F3A)
-    val yellow = Color(0xFFFFC94A)
-    val yellowInk = Color(0xFF2F2300)
-    val plain = Color(0xFFE1E6DC)
-    val penalty = Color(0xFFF3D3CF)
-    val penaltyInk = Color(0xFF6D1A12)
-    val blue = Color(0xFF1D4F86)
-    val sign = Color(0xFFFFE2AD)
-    val signInk = Color(0xFF5A3600)
-    val message = Color(0xFFFFE9C4)
-    val belowPar = Color(0xFFCFE6CC)
-    val abovePar = Color(0xFFF8E3DF)
-    val farAbovePar = Color(0xFFF0C4BD)
-}
+/** The importance or the meaning of a button. */
+enum class Look { PLAIN, PRIMARY, BASKET, PENALTY, TEXT }
 
 @Composable
-fun MeDiscTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Colors.green,
-            background = Colors.page,
-            onBackground = Colors.ink,
-            surface = Colors.page,
-            onSurface = Colors.ink,
-        ),
-    ) {
-        Surface(color = Colors.page, contentColor = Colors.ink, modifier = Modifier.fillMaxSize(), content = content)
-    }
+private fun Look.colors(): ButtonColors = when (this) {
+    Look.PLAIN -> ButtonDefaults.filledTonalButtonColors()
+    Look.PRIMARY -> ButtonDefaults.buttonColors()
+    Look.BASKET -> ButtonDefaults.buttonColors(GolfColors.basket, GolfColors.onBasket)
+    Look.PENALTY -> ButtonDefaults.buttonColors(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+    Look.TEXT -> ButtonDefaults.textButtonColors()
 }
 
-enum class Look(val background: Color, val ink: Color) {
-    PLAIN(Colors.plain, Colors.ink),
-    PRIMARY(Colors.green, Color.White),
-    BASKET(Colors.yellow, Colors.yellowInk),
-    PENALTY(Colors.penalty, Colors.penaltyInk),
-    SELECTED(Colors.blue, Color.White),
-    TEXT(Color.Transparent, Colors.greenText),
-    CARD(Color.White, Colors.ink),
-}
-
+/** A button with words. A button of [LARGE] or more is for use during play. */
 @Composable
 fun Tap(
     text: String,
@@ -104,61 +91,99 @@ fun Tap(
     look: Look = Look.PLAIN,
     enabled: Boolean = true,
     height: Dp = 48.dp,
-    size: TextUnit = 16.sp,
+    @DrawableRes icon: Int? = null,
+    @DrawableRes iconAfter: Int? = null,
     description: String? = null,
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = look.background,
-            contentColor = look.ink,
-            disabledContainerColor = look.background.copy(alpha = look.background.alpha * 0.4f),
-            disabledContentColor = look.ink.copy(alpha = 0.4f),
-        ),
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-        modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = height)
-            .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
-    ) {
-        Text(
-            text,
-            fontSize = size,
-            lineHeight = size * 1.15f,
-            textAlign = TextAlign.Center,
-            fontWeight = if (look == Look.PLAIN) FontWeight.Medium else FontWeight.Bold,
-        )
+    val large = height >= LARGE
+    val content: @Composable RowScope.() -> Unit = {
+        if (icon != null) {
+            Icon(painterResource(icon), null, Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        }
+        Text(text, style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        if (iconAfter != null) Icon(painterResource(iconAfter), null)
+    }
+    val size = modifier.heightIn(min = height)
+        .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description })
+    val shape = if (large) MaterialTheme.shapes.extraLarge else ButtonDefaults.shape
+    val padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+    if (look == Look.TEXT) {
+        TextButton(onClick, size, enabled, contentPadding = padding, content = content)
+    } else {
+        Button(onClick, size, enabled, shape, look.colors(), contentPadding = padding, content = content)
     }
 }
 
+val LARGE = 60.dp
+
 @Composable
-fun CardTap(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-        shadowElevation = 1.dp,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            Modifier.padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
+fun IconTap(@DrawableRes icon: Int, description: String, onClick: () -> Unit, enabled: Boolean = true) =
+    FilledTonalIconButton(onClick, Modifier.size(48.dp), enabled) { Icon(painterResource(icon), description) }
+
+/** A choice between two to four options. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> Choice(options: List<T>, selected: T?, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) =
+    SingleChoiceSegmentedButtonRow(modifier) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.tertiary,
+                    activeContentColor = MaterialTheme.colorScheme.onTertiary,
+                    inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                ),
+                contentPadding = PaddingValues(horizontal = 6.dp),
+                icon = {},
+            ) { Text(label(option), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center) }
+        }
     }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Chips(content: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+
+/** One option of a choice with many options. */
+@Composable
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit) = FilterChip(
+    selected = selected,
+    onClick = onClick,
+    label = { Text(text) },
+    colors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.tertiary,
+        selectedLabelColor = MaterialTheme.colorScheme.onTertiary,
+    ),
+)
+
+/** One item of a list, which opens a different page or sheet. */
+@Composable
+fun ItemCard(
+    title: String,
+    note: String?,
+    onClick: () -> Unit,
+    leading: @Composable (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = { Icon(painterResource(R.drawable.ic_next), null) },
+) = ElevatedCard(onClick, Modifier.fillMaxWidth()) {
+    ListItem(
+        supportingContent = note?.let { { Text(it) } },
+        leadingContent = leading,
+        trailingContent = trailing,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    ) { Text(title, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
-fun Panel(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(18.dp), color = Color.White, shadowElevation = 1.dp, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (title != null) Text(title, fontWeight = FontWeight.Bold)
+fun Panel(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    ElevatedCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
             content()
         }
     }
-}
 
 @Composable
 fun Line(content: @Composable RowScope.() -> Unit) = Row(
@@ -175,47 +200,49 @@ fun Fact(label: String, value: String) = Line {
 }
 
 @Composable
-fun Label(text: String) = Text(text, color = Colors.dim, fontSize = 13.sp)
+fun Label(text: String) =
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
 
 @Composable
 fun Small(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier, color = Colors.dim, fontSize = 14.sp, lineHeight = 19.sp)
+    Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-fun SignText(text: String, modifier: Modifier = Modifier) = Text(
-    text,
-    modifier.background(Colors.sign, RoundedCornerShape(9.dp)).padding(horizontal = 9.dp, vertical = 3.dp),
-    color = Colors.signInk,
-    fontSize = 13.sp,
-    fontWeight = FontWeight.SemiBold,
-)
+fun SignText(text: String, modifier: Modifier = Modifier) =
+    Surface(modifier, MaterialTheme.shapes.small, GolfColors.sign, GolfColors.onSign) {
+        Text(text, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+    }
 
 /** A message with its buttons, on the first screen. */
 @Composable
-fun Message(text: String, buttons: @Composable RowScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().background(Colors.message, RoundedCornerShape(18.dp)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(text)
-        Line(buttons)
-    }
-}
-
-@Composable
-fun Page(title: String, onBack: (() -> Unit)?, action: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Line {
-            if (onBack != null) Tap("‹", onBack, size = 22.sp, description = "Back")
-            Text(title, Modifier.weight(1f), fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
-            action()
+fun Message(text: String, buttons: @Composable RowScope.() -> Unit) =
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(GolfColors.sign, GolfColors.onSign)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(text)
+            Line(buttons)
         }
-        content()
     }
-}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Page(title: String, onBack: (() -> Unit)?, action: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) =
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title) },
+                navigationIcon = {
+                    if (onBack != null) IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), "Back") }
+                },
+                actions = action,
+            )
+        },
+    ) { insets ->
+        Column(
+            Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -223,12 +250,10 @@ fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
-        containerColor = Colors.page,
-        contentColor = Colors.ink,
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
     }
@@ -236,16 +261,34 @@ fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun SheetTitle(text: String, action: @Composable RowScope.() -> Unit = {}) = Line {
-    Text(text, Modifier.weight(1f), fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
+    Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
     action()
 }
+
+/** A question about the data, or a short answer. [confirm] is null if there is only one button. */
+@Composable
+fun AskDialog(
+    title: String, text: String, close: String, onClose: () -> Unit,
+    confirm: String? = null, deletes: Boolean = false, onConfirm: () -> Unit = {},
+) = AlertDialog(
+    onDismissRequest = onClose,
+    title = { Text(title) },
+    text = { Text(text) },
+    confirmButton = {
+        if (confirm == null) Tap(close, onClose, look = Look.TEXT)
+        else Tap(confirm, onConfirm, look = if (deletes) Look.PENALTY else Look.PRIMARY)
+    },
+    dismissButton = if (confirm == null) null else ({ Tap(close, onClose, look = Look.TEXT) }),
+)
 
 @Composable
 fun NameSheet(title: String, old: String, onClose: () -> Unit, note: String? = null, button: String = "Save", onSave: (String) -> Unit) = Sheet(onClose) {
     var name by remember { mutableStateOf(old) }
     SheetTitle(title)
-    OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    if (note != null) Small(note)
+    OutlinedTextField(
+        name, { name = it }, Modifier.fillMaxWidth(), singleLine = true,
+        label = { Text("Name") }, supportingText = note?.let { { Text(it) } },
+    )
     Tap(button, { onSave(name); onClose() }, Modifier.fillMaxWidth(), Look.PRIMARY, enabled = name.isNotBlank(), height = 56.dp)
     Tap("Cancel", onClose, Modifier.fillMaxWidth(), Look.TEXT)
 }
@@ -255,9 +298,9 @@ fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, name: String
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Tap("−", onMinus, enabled = minusEnabled, size = 24.sp, description = "Decrease $name")
-    Text(value, Modifier.widthIn(min = 40.dp), textAlign = TextAlign.Center, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-    Tap("+", onPlus, size = 24.sp, description = "Increase $name")
+    IconTap(R.drawable.ic_remove, "Decrease $name", onMinus, minusEnabled)
+    Text(value, Modifier.widthIn(min = 40.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
+    IconTap(R.drawable.ic_add, "Increase $name", onPlus)
 }
 
 // The words of the screens.
