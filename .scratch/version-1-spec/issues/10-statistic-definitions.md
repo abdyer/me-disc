@@ -14,3 +14,4 @@ Which statistics does version 1 show, and what is the exact calculation of each 
 - Decide how an unplaced throw, a penalty, an unmapped hole and an unfinished round change each statistic.
 - Decide the distance for circle 1 and circle 2, and the units that the app shows.
 - Confirm that the throw data from ticket 04 is sufficient for each statistic.
+- From [ticket 03](03-google-map-limits.md): does a position that the player corrected by hand have a label, and do the statistics include it?

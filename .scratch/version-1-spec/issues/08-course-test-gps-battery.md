@@ -14,3 +14,4 @@ What GPS error and battery use does the Pixel Watch 3 have during a full round, 
 - The user plays a round with it. They mark some points two times, such as tees and baskets, to show the true error.
 - Report the usual and largest error in the open and below trees, and the battery use for each hour.
 - State if the results are sufficient for throw distances, circle 1 and circle 2.
+- From [ticket 03](03-google-map-limits.md): if an API key exists, also record the network strength, the map load time and the image quality on each hole.
