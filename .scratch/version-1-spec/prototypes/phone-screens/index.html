@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, TEMPORARY. Question (ticket 12): how do the phone screens look and operate?
+     Live round: the user selected layout A. B and C were rejected, and only ?variant=B|C shows them. Move a lie: the user selected the cross. D and S were rejected, and only ?move=D|S shows them.
+     First screen: the user selected one page. Only ?home=T shows the rejected tabs.
+     Round summary: the user selected the scorecard. Only ?sum=R shows the rejected list.
+     All positions and rounds are invented test data. No data is saved. Do not copy this code into the app. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>PROTOTYPE: me-disc phone screens</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.4 system-ui,sans-serif;background:#e4e6e1;color:#1d211b;padding:12px 16px 74px}
+h1{font-size:16px} h2{font-size:12px;margin:12px 0 5px;color:#555}
+main{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+#side{flex:1;min-width:280px;max-width:520px}
+#side button,#bar button{font:inherit;padding:5px 9px;border:1px solid #aab;border-radius:7px;background:#fff;color:#1d211b;cursor:pointer;margin:0 3px 5px 0}
+#side button.on{background:#1f5f3a;color:#fff;border-color:#1f5f3a}
+#case{background:#222;border-radius:44px;padding:10px;flex:none}
+#ph{position:relative;width:412px;height:915px;overflow:hidden;border-radius:34px;background:#f7f8f4;color:#171b15;user-select:none;font:16px/1.3 Roboto,system-ui,sans-serif}
+#ph button{font:inherit;border:0;border-radius:14px;background:#e1e6dc;color:#171b15;cursor:pointer;padding:0 12px;min-height:48px}
+#ph button:active{filter:brightness(.88)}#ph button:disabled{opacity:.4}
+#ph .mk{background:#1f6b2e;color:#fff;font-weight:700;font-size:22px}#ph .mk.off{background:#8fae93}
+#ph .bk{background:#ffc94a;color:#2f2300;font-weight:700;font-size:18px}
+#ph .pn{background:#f3d3cf;color:#6d1a12}
+#ph .pl{background:none;color:#1f5f3a;font-weight:600}
+#ph .sel{background:#1d4f86;color:#fff}
+#ph .prim{background:#1f6b2e;color:#fff;font-weight:700}
+.sb{position:absolute;top:0;left:0;right:0;height:30px;padding:7px 22px 0;font-size:13px;font-weight:600;display:flex;justify-content:space-between;z-index:9;pointer-events:none}
+.abs{position:absolute}.row{display:flex;gap:8px;align-items:center}.row>.g{flex:1}.dim{color:#5d6658}.sm{font-size:13px}.c{text-align:center}
+.card{background:#fff;border-radius:22px;box-shadow:0 1px 6px #0004}
+.sign{background:#ffe2ad;color:#5a3600;border-radius:9px;padding:3px 9px;font-size:13px;font-weight:600}
+.scrim{position:absolute;inset:0;background:#0007;z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:800px;overflow-y:auto;background:#f7f8f4;border-radius:26px 26px 0 0;padding:18px 16px 26px;z-index:21;display:flex;flex-direction:column;gap:10px}
+.sheet h3{font-size:20px}.lab{font-size:13px;color:#5d6658;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.thr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff!important;padding:8px 12px!important;min-height:58px}
+.num{width:28px;height:28px;border-radius:50%;background:#24508a;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.num.u{background:#fff;color:#24508a;border:2px dashed #24508a}.num.p{background:#a62a1d}.num.b{background:#ffc94a;color:#2f2300}
+#ph .add{min-height:30px;background:none;color:#1f5f3a;font-size:13px;width:100%}
+.toast{position:absolute;left:16px;right:16px;bottom:310px;background:#22271f;color:#fff;border-radius:14px;padding:12px 14px;z-index:30;font-size:14px;pointer-events:none}
+#ph input{font:inherit;height:52px;border:2px solid #b9c2b2;border-radius:14px;padding:0 14px;width:100%;background:#fff;color:#171b15;user-select:text}
+.page{position:absolute;inset:30px 0 0;overflow-y:auto;padding:14px 14px 30px;display:flex;flex-direction:column;gap:10px}.page>*{flex:none}.page h3{font-size:26px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:82px;background:#e9ede4;display:flex;padding:8px 6px 20px;z-index:5}#ph .tabs button{flex:1;background:none;font-size:13px;padding:0}#ph .tabs .sel{background:#c9dcc4;color:#143d1d;font-weight:700}
+#ph .crd{background:#fff;text-align:left;padding:14px;border-radius:18px;box-shadow:0 1px 4px #0003}
+#pic{position:absolute;overflow:hidden;touch-action:none}#pic svg{display:block}
+#bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:#111;color:#fff;padding:7px 12px;border-radius:30px;display:flex;gap:10px;align-items:center;white-space:nowrap;z-index:50}#bar button{margin:0}
+#real{background:#b9cfa4;border-radius:8px;cursor:crosshair;width:170px;flex:none}
+</style></head><body>
+<h1>PROTOTYPE: me-disc phone screens (ticket 12)</h1>
+<main><div id="case"><div id="ph"></div></div><div id="side"></div></main>
+<div id="bar"><button data-s="v:-1">←</button><b id="vn"></b><button data-s="v:1">→</button></div>
+<script>
+const $=q=>document.querySelector(q),P=new URLSearchParams(location.search),now=()=>Date.now();
+const LAY={A:'Picture first',B:'Picture and throw list',C:'Numbers first'},MOV={D:'Drag the point',C:'Move the drawing below the cross',S:'Step buttons'};
+let V=LAY[P.get('variant')]?P.get('variant'):'A',MV=MOV[P.get('move')]?P.get('move'):'C';
+const RANGES=['0–11 ft','11–33 ft','33–66 ft','Not a putt'],REASONS=['OB','Mandatory','Lost','Re-throw','Other'],C1=32.808,C2=65.617;
+let seq=1,sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+// ---------- course and test round (invented) ----------
+const SUM={G:'Scorecard',R:'List of holes'};let SV=SUM[P.get('sum')]?P.get('sum'):'G';
+const HOME={T:'Four tabs',L:'One page'};let HM=HOME[P.get('home')]?P.get('home'):'L';
+const mkHole=(name,mapped,L=190+Math.floor(rnd()*200),x=(rnd()-.5)*90)=>{const ra={x:0,y:0},rb={x:22,y:46},rk={x,y:L};return{name:''+name,realB:rk,basket:mapped?rk:null,tees:mapped?[{name:'A',par:L>345?4:3,pos:ra,real:ra},{name:'B',par:3,pos:rb,real:rb}]:[{name:'Main',par:3,pos:null,real:ra}]}};
+const mkCourse=(name,n,mapped)=>({name,holes:Array.from({length:n},(_,i)=>mkHole(i+1,mapped))});
+const mkRH=(h,t)=>({h,t,name:h.name,teeName:t.name,par:t.par,tee:t.pos,basket:h.basket,T:[],ended:false,hist:[],nextPutt:null,check:null,skipT:false,skipB:false,qd:{}});
+const mkRound=(c,tee,first,date)=>({course:c,tee,first,date,live:true,holes:c.holes.filter(h=>!h.hidden).map(h=>mkRH(h,h.tees.find(t=>t.name===tee)||h.tees[0]))});
+const thr=(end,pos,x={})=>({id:seq++,end,pos:pos||null,src:'marked',dev:'watch',err:10,pen:null,zone:null,putt:null,...x});
+function fake(o){const B=o.h.realB,p=(f,s)=>({x:B.x*f+s,y:B.y*f}),s=(rnd()-.5)*110;o.T=[thr('here',p(.62+rnd()*.15,s),{zone:Math.abs(s)<34?'on':'off'}),thr('here',{x:B.x+(rnd()-.5)*50,y:B.y-6-rnd()*34})];if(rnd()>.55)o.T.push(thr('here',{x:B.x+5,y:B.y+7}));o.T.push(thr('basket'));o.ended=true;const v=rnd();if(v<.08){o.T[0].pen='OB';o.T[0].zone=null}else if(v<.14)o.T[0].zone=null;else if(v>.93)o.T.splice(1,0,thr('here',{x:B.x+38,y:B.y-30}))}
+let DB,R,S;
+function base(){sd=7;const wf=mkCourse('West Fork',18,true);DB={courses:[wf],rounds:[]};for(const[d,t]of[['Oct 18','A'],['Nov 1','A'],['Nov 15','B'],['Dec 6','A'],['Dec 20','A']]){const x=mkRound(wf,t,0,d);x.holes.forEach(fake);x.live=false;DB.rounds.unshift(x)}
+ R=null;S={scr:'home',tab:'play',hi:0,sheet:null,mode:'map',view:null,net:true,key:true,watch:true,gps:true,bad:false,me:{x:0,y:0},toast:null,mv:null,last:0,f:{},exp:'Dec 6',since:2,auto:'Dec 26',autoOld:false,big_:false,safe:null,late:null,orphan:false}}
+function reset(){base();R=mkRound(DB.courses[0],'A',0,'Dec 27');for(let i=0;i<3;i++)fake(R.holes[i]);S.scr='live';S.hi=S.wh=3;S.me={...R.holes[3].t.real}}
+base();
+const o_=()=>R.holes[S.hi],dist=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):null,ft=d=>d==null?'–':Math.round(d)+' ft';
+const score=T=>T.reduce((n,t)=>n+1+(t.pen?1:0),0);
+const toast=s=>{S.toast={s,t:now()}};
+// position where throw i starts: {p,tee,ref} ; p=null if not known
+function start(o,i){for(let j=i-1;j>=0;j--){const t=o.T[j];if(t.end==='prev')continue;return{p:t.end==='here'?t.pos:null,ref:j}}return{p:o.tee,tee:true}}
+const stop=(o,i)=>{const t=o.T[i];return t.end==='basket'?o.basket:t.end==='here'?t.pos:null};
+const unplaced=t=>t.end==='unknown'||(t.end==='here'&&!t.pos&&!t.find);
+const tdist=(o,i)=>o.T[i].pen?null:dist(start(o,i).p,stop(o,i));
+const suggest=d=>d==null||d>C2?null:d<=11?0:d<=C1?1:2;
+function puttOf(o,i){const s=start(o,i);if(s.tee)return null;const t=o.T[i],c=t?t.putt:o.nextPutt;if(c!=null)return{r:c,conf:true};const g=suggest(dist(s.p,o.basket));return g==null?null:{r:g,conf:false}}
+const ZN={on:'Fairway',off:'Off fairway',c1:'Circle 1',c2:'Circle 2'};
+function zone(o,i){const t=o.T[i];if(t.end==='basket')return'Basket';if(t.pen==='OB')return'Out of bounds';const d=dist(stop(o,i),o.basket);if(d!=null&&d<=C1)return'Circle 1';if(d!=null&&d<=C2)return'Circle 2';return t.zone?ZN[t.zone]:'Not known'}
+function question(){const o=o_(),n=o.T.length;if(o.ended||!n)return null;const t=o.T[n-1];
+ if(n===1&&t.end==='here'&&t.pos&&!t.pen&&!t.zone&&!o.qd[t.id]){const d=dist(t.pos,o.basket);if(d==null||d>C2)return{type:'fair',t}}
+ const p=puttOf(o,n);return p&&!p.conf?{type:'putt',r:p.r}:null}
+// ---------- actions ----------
+const snap=o=>o.hist.push({j:JSON.stringify([o.T,o.ended,o.nextPutt]),ch:[]});
+// what = tee | basket. how = first | moved | correct
+function setPos(o,what,p,how){snap(o);const ch=o.hist[o.hist.length-1].ch,set=(x,k,v)=>{ch.push([x,k,x[k]]);x[k]=v},old=o[what];
+ if(how!=='moved')[R,S.keep,...DB.rounds].forEach(q=>q&&q.holes.forEach(z=>{if(z!==o&&z.h===o.h&&(what==='basket'||z.t===o.t)&&z[what]===old)set(z,what,p)}));
+ set(o,what,p);what==='tee'?set(o.t,'pos',p):set(o.h,'basket',p)}
+const round_=()=>R,lastHole=()=>nextI()===R.first,nextI=()=>(S.hi+1)%R.holes.length;
+function find(t,o){if(S.gps){t.pos={...S.me};t.err=S.bad?60:12;return}t.find=true;setTimeout(()=>{t=o.T.find(x=>x.id===t.id);if(!t)return;delete t.find;if(S.gps)t.pos={...S.me};else{t.end='unknown';toast('No position found. The throw counts, but it is unplaced.')}draw()},10000)}
+function addT(t){const o=o_();o.T.push(t);o.nextPutt=null}
+const pull=o=>{if(o.T[o.T.length-1])o.T[o.T.length-1].putt=o.T[o.T.length-1].putt};
+const ACT={
+ mark(dev='phone'){const o=o_();if(o.ended)return;if(now()-S.last<5000)return toast('Mark ignored: less than 5 seconds after the last mark.');snap(o);S.last=now();const t=thr('here',null,{dev,putt:o.nextPutt});addT(t);find(t,o)},
+ basket(){const o=o_();if(o.ended)return;snap(o);addT(thr('basket',null,{dev:'phone',putt:o.nextPutt}));o.ended=true;S.sheet=null},
+ plus(){const o=o_();snap(o);const t=thr('unknown',null,{dev:'phone'});o.ended?o.T.splice(-1,0,t):addT(t)},
+ minus(){const o=o_(),i=o.T.length-1-(o.ended?1:0);if(i<0)return;snap(o);if(o.T[i].pen)o.T[i].pen=null;else o.T.splice(i,1)},
+ undo(){const o=o_();if(!o.hist.length)return;const z=o.hist.pop();[o.T,o.ended,o.nextPutt]=JSON.parse(z.j);z.ch.reverse().forEach(([x,k,v])=>x[k]=v);S.last=0;const k=S.sheet;if(!k||(k.k!=='throw'&&k.k!=='throws'))S.sheet=null;else if(k.k==='throw'&&!o.T[k.i])S.sheet={k:'throws'};if(k)toast('The last change is reversed.')},
+ pen(){S.sheet={k:'pen'}},reason(x){if(x==='Lost'||x==='Re-throw')ACT.dopen(x,'prev');else S.sheet={k:'where',x}},
+ here(){ACT.dopen(S.sheet.x,'here')},prevlie(){ACT.dopen(S.sheet.x,'prev')},
+ dopen(pen,end){const o=o_();snap(o);const t=thr(end,null,{pen,dev:'phone',putt:o.nextPutt});addT(t);if(end==='here')find(t,o);S.sheet=null},
+ mk1(w){if(!S.gps||S.bad)return toast('No good position. Try again.');setPos(o_(),w,{...S.me},'first');toast('The '+w+' of hole '+o_().name+' has a position.')},
+ skip(w){o_()[w==='tee'?'skipT':'skipB']=true},
+ again(w){if(!o_()[w]){S.sheet=null;return ACT.mk1(w)}if(!S.gps||S.bad)return toast('No good position. Try again.');S.sheet={k:'cause',w}},
+ cause(how){const w=S.sheet.w;setPos(o_(),w,{...S.me},how);S.sheet=null;S.view=null;toast(how==='moved'?'The new position of the '+w+' is saved. Old rounds keep the old one.':'The position of the '+w+' is corrected, also in old rounds.')},
+ tee1(i){const o=o_();o.t=o.h.tees[+i];o.teeName=o.t.name;o.par=o.t.par;o.tee=o.t.pos;if(!o.T.length)S.me={...o.t.real};S.view=null},
+ par(d){const o=o_();o.t.par=o.par=Math.max(2,Math.min(6,o.par+ +d))},
+ addtee(){S.f.tee=String.fromCharCode(65+o_().h.tees.length);S.sheet={k:'newtee'}},
+ teeok(){const h=o_().h;h.tees.push({name:S.f.tee||'B',par:h.tees[0].par,pos:null,real:{x:22,y:46}});ACT.tee1(h.tees.length-1);S.sheet=null},
+ towatch(){ACT.hole(S.wh)},
+ home(){if(R&&!R.live)ACT.leave();S.scr='home';S.tab='play';S.sheet=null},goto(x){S.scr=x},
+ leave(){R=S.keep||null;S.hi=S.keepHi||0;S.keep=null},round(i){const x=DB.rounds[+i];S.keep=R;S.keepHi=S.hi;R=x;S.hi=0;S.scr='sum'},
+ hole2(i){S.scr='live';ACT.hole(i)},sum(){S.scr='sum';S.sheet=null},pgo(d){ACT.hole(S.hi+ +d)},sc(i){S.sc=+i},st(x){S.st=x},
+ delr(){const i=DB.rounds.indexOf(R);ACT.leave();DB.rounds.splice(i,1);S.sheet=null;S.scr='home';toast('Round deleted.')},cont(){S.scr='live';S.sheet=null},
+ finish(ok){const i=R.holes.findIndex(h=>h.check);if(i>=0&&ok!==true){S.sheet={k:'finish'};return ACT.conf(i)}S.since++;S.hush=false;R.live=false;DB.rounds.unshift(R);S.keep=null;S.sheet=null;S.scr='sum';S.hi=0},
+ tab(x){S.scr='home';S.tab=x},course(i){S.scr='start';S.c=+i;S.f={tee:tees(DB.courses[+i])[0],first:0}},
+ newc(){S.scr='newc';S.f={name:'',n:18,nt:1}},nh(d){S.f.n=Math.max(1,Math.min(36,S.f.n+ +d))},
+ mkc(){if(!S.f.name.trim())return toast('Enter the name of the course.');DB.courses.push(mkCourse(S.f.name.trim().replace(/[<>&]/g,''),S.f.n,false));if(S.f.nt>1)DB.courses[DB.courses.length-1].holes.forEach(h=>{h.tees=Array.from({length:S.f.nt},(_,i)=>({name:'ABC'[i],par:3,pos:null,real:{x:22*i,y:46*i}}))});ACT.course(DB.courses.length-1)},nt(x){S.f.nt=+x},
+ ft(x){S.f.tee=x},ff(d){const n=DB.courses[S.c].holes.filter(h=>!h.hidden).length;S.f.first=(S.f.first+ +d+n)%n},
+ go1(){R=mkRound(DB.courses[S.c],S.f.tee,S.f.first,'Dec 27');S.scr='live';S.wh=S.f.first;ACT.hole(S.f.first)},
+ edit(){S.scr='edit'},eh(i){S.scr='edith';S.eh=+i},back2(x){S.scr=x},
+ ren(x){const c=DB.courses[S.c],h=c.holes[S.eh],o=x==='c'?c:x==='h'?h:h.tees[+x];S.f.nm=o.name;S.sheet={k:'rename',t:x==='c'?'Name of the course':x==='h'?'Name of the hole':'Name of the tee',o}},
+ renok(){if(S.f.nm.trim())S.sheet.o.name=S.f.nm.trim().replace(/[<>&]/g,'');S.sheet=null},
+ epar(x){const[i,d]=x.split(','),t=DB.courses[S.c].holes[S.eh].tees[i];t.par=Math.max(2,Math.min(6,t.par+ +d))},
+ etee(){const h=DB.courses[S.c].holes[S.eh];h.tees.push({name:String.fromCharCode(65+h.tees.length),par:h.tees[0].par,pos:null,real:{x:22,y:46}})},
+ eadd(d){const c=DB.courses[S.c],i=S.eh+ +d;c.holes.splice(i,0,mkHole(c.holes[S.eh].name+'b',false));S.eh=i;toast('Hole added. Change its name if necessary.')},
+ edel(){const c=DB.courses[S.c],h=c.holes[S.eh],old=DB.rounds.some(r=>r.holes.some(o=>o.h===h));if(old){h.hidden=true;toast('Hole '+h.name+' is hidden from new rounds. Old rounds keep it.')}else{c.holes.splice(S.eh,1);toast('Hole '+h.name+' removed.')}S.scr='edit'},
+ eshow(i){DB.courses[S.c].holes[+i].hidden=false},
+ export(){S.sheet={k:'share'}},share(){S.exp='Dec 27';S.since=0;S.sheet=null;toast('Export file sent to the share menu.')},hush(){S.hush=true},
+ import(){S.sheet={k:'pick'}},pick(x){if(x==='new')return S.sheet={k:'newer'};if(!DB.rounds.length){const k=S;const d=DB;base();S.file={courses:DB.courses,rounds:DB.rounds.slice(-3)};DB=d;k.file=S.file;S=k}const all=S.safe&&!DB.rounds.length?S.safe.rounds:DB.rounds,F=S.file||{courses:DB.courses,rounds:all.slice(-3)};if(!DB.rounds.length&&!DB.courses.length)return ACT.doimp(F);S.sheet={k:'warn',F}},
+ doimp(F){F=F||S.sheet.F;S.safe=DB.rounds.length||DB.courses.length?DB:null;DB={courses:F.courses,rounds:[...F.rounds]};S.sheet=null;S.scr='home';toast('Import completed: '+DB.rounds.length+' rounds.')},
+ dosafe(){const x=DB;DB=S.safe;S.safe=x;S.sheet=null;S.scr='home';toast('The old data is back: '+DB.rounds.length+' rounds.')},
+ orphdel(){S.orphan=false;toast('The watch deleted the 3 throws.')},orphlat(){S.orphan=false;toast('The watch keeps the 3 throws. The app asks again later.')},
+ okl(){S.late=null},seelate(){S.late=null;ACT.round(0)},
+ conf(i){S.hi=+i;S.sheet={k:'conf',fin:S.sheet&&S.sheet.k==='finish'}},
+ usew(){o_().check=null;ACT.after()},usep(){const o=o_(),c=o.check;o.T=c.T;o.ended=c.ended;o.check=null;o.hist=[];ACT.after()},later(){ACT.after(true)},
+ after(skip){const f=S.sheet.fin;S.sheet=null;if(!f)return;const i=R.holes.findIndex((h,j)=>h.check&&(!skip||j>S.hi));if(i>=0){S.sheet={k:'finish'};ACT.conf(i)}else ACT.finish(true)},
+ fair(x){question().t.zone=x},putt(x){o_().nextPutt=+x},
+ mode(x){S.mode=x;S.view=null},fit(){if(S.scr==='move')S.start=true;else S.view=null},zoom(x){const v=S.view||(S.view={...PV});v.k=Math.min(14,Math.max(.3,v.k*(+x>0?1.5:1/1.5)));if(S.scr==='move'&&MV!=='C'&&S.mv.p){const q=toHole(o_(),S.mv.p);v.cx=q.c;v.cy=q.a}},
+ close(){S.sheet=null},sheet(k){S.sheet={k}},big(){S.big=!S.big;S.view=null},
+ hole(x){S.hi=+x;S.view=null;S.sheet=null;S.big=false;if(R.live&&!o_().T.length)S.me={...o_().t.real}},
+ go(d){const N=R.holes.length,n=(S.hi+ +d+N)%N;if(+d<0&&S.hi===R.first)return;const o=o_();if(+d>0&&o.T.length&&!o.ended&&!(S.sheet&&S.sheet.k==='askend'))return S.sheet={k:'askend'};if(+d>0&&n===R.first)return S.sheet={k:'finish'};if(+d>0&&S.watch&&S.wh===S.hi)S.wh=n;ACT.hole(n)},
+ endyes(){ACT.basket();S.sheet=null;if(o_().basket||o_().skipB)ACT.go(1)},endno(){ACT.go(1)},
+ thr(i){S.sheet={k:'throw',i:+i,from:S.sheet&&S.sheet.k==='throws'?'throws':null}},back(){S.sheet=S.sheet.from?{k:S.sheet.from}:null},
+ sz(x){const o=o_();snap(o);o.T[S.sheet.i].zone=x||null},sp(x){const o=o_();snap(o);const t=o.T[S.sheet.i];t.pen=x||null;if(x==='Lost'||x==='Re-throw')t.end='prev'},
+ sr(x){const o=o_();snap(o);o.T[S.sheet.i].putt=x===''?null:+x},
+ sl(x){const o=o_(),t=o.T[S.sheet.i];snap(o);t.end=x;if(x!=='here')t.pos=null},
+ del(){const o=o_(),t=o.T[S.sheet.i];snap(o);o.T.splice(S.sheet.i,1);if(t.end==='basket')o.ended=false;ACT.back();toast('Throw removed. Undo reverses it.')},
+ ins(i){const o=o_();snap(o);o.T.splice(+i,0,thr('unknown',null,{dev:'phone'}));S.sheet={k:'throw',i:+i,from:'throws'};if(V==='B')S.sheet.from=null;toast('Throw '+(+i+1)+' added. It has no position yet.')},
+ move(i){const o=o_(),t=o.T[+i];let p=t.pos;if(!p){const a=start(o,+i).p||o.tee,b=(()=>{for(let j=+i+1;j<o.T.length;j++){const q=stop(o,j);if(q)return q}return o.basket})();p=a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:a||b||{x:0,y:0}}
+  S.mv={i:+i,p:{...p},was:t.pos&&{...t.pos},src:'hand',sheet:S.sheet};S.sheet=null;S.scr='move';S.view=null;S.start=true},
+ mvstep(x){const[c,a]=x.split(',').map(Number),o=o_(),q=toHole(o,S.mv.p);S.mv.p=toWorld(o,{c:q.c+c,a:q.a+a});S.mv.src='hand'},
+ mvme(){S.mv.p={...S.me};S.mv.src='marked';if(MV==='C'){const q=toHole(o_(),S.mv.p);S.view.cx=q.c;S.view.cy=q.a}},
+ mvcancel(){S.scr='live';S.sheet=S.mv.sheet;S.mv=null;S.view=null},
+ mvsave(){const o=o_(),t=o.T[S.mv.i];snap(o);t.end='here';t.pos=S.mv.p;t.src=S.mv.src;t.dev='phone';ACT.mvcancel();toast('Lie saved. The app calculated the distances again.')},
+};
+// ---------- the picture of the hole ----------
+function axes(o){const t=o.tee,b=o.basket,f=t||b||(o.T.find(x=>x.pos)||{}).pos||{x:0,y:0};let u={x:0,y:1};if(t&&b){const l=dist(t,b);u={x:(b.x-t.x)/l,y:(b.y-t.y)/l}}return{f,u}}
+const toHole=(o,p)=>{const{f,u}=axes(o),x=p.x-f.x,y=p.y-f.y;return{a:x*u.x+y*u.y,c:x*u.y-y*u.x}};
+const toWorld=(o,q)=>{const{f,u}=axes(o);return{x:f.x+q.a*u.x+q.c*u.y,y:f.y+q.a*u.y-q.c*u.x}};
+let PV={cx:0,cy:0,k:1},PW,PH,PI;
+function fitView(o,w,h,ins){const ps=[o.tee,o.basket,...o.T.map(t=>t.pos)].filter(Boolean).map(p=>toHole(o,p));if(!ps.length)ps.push(toHole(o,S.me));const one=ps.length<2;if(o.basket){const b=toHole(o,o.basket);ps.push({a:b.a+36,c:b.c+34},{a:b.a,c:b.c-34})}
+ const a0=Math.min(...ps.map(p=>p.a))-14,a1=Math.max(...ps.map(p=>p.a))+6,c0=Math.min(...ps.map(p=>p.c))-16,c1=Math.max(...ps.map(p=>p.c))+16,ah=h-ins[0]-ins[1]-60,k=Math.min(w/(c1-c0),ah/(a1-a0),one?1.5:6);
+ return{k,cx:(c0+c1)/2,cy:(a0+a1)/2+((ins[0]-ins[1]-36)/2)/k}}
+function svg(o,w,h,ins,edit){PW=w;PH=h;PI=ins;const v=S.view||fitView(o,w,h,ins);PV=v;const map=!edit&&S.mode==='map'&&S.net&&S.key;
+ const X=p=>{const q=toHole(o,p);return{x:w/2+(q.c-v.cx)*v.k,y:h/2-(q.a-v.cy)*v.k}};
+ const T=edit?o.T.map((t,i)=>i===S.mv.i?{...t,end:'here',pos:S.mv.p}:t):o.T,oo={...o,T};const ink=map?'#fff':'#26301f',halo=map?'#1b2a15':'#f7f8f4';
+ const tx=(x,y,s,f=13,c=ink)=>`<text x="${x}" y="${y}" font-size="${f}" font-weight="600" text-anchor="middle" fill="${c}" stroke="${halo}" stroke-width="4" paint-order="stroke">${s}</text>`;
+ let m=map?`<defs><pattern id="hx" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="26" height="26" fill="#55704a"/><rect width="13" height="26" fill="#5d7951"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#hx)"/>`:`<rect width="${w}" height="${h}" fill="#f0f3ea"/>`;
+ if(o.basket){const b=X(o.basket);m+=`<circle cx="${b.x}" cy="${b.y}" r="${C2*v.k}" fill="${map?'none':'#e2ead6'}" stroke="${ink}" stroke-opacity=".5" stroke-dasharray="6 5"/><circle cx="${b.x}" cy="${b.y}" r="${C1*v.k}" fill="${map?'none':'#d2dfc1'}" stroke="${ink}" stroke-opacity=".7"/>`;if(!map&&C1*v.k>30)m+=tx(b.x,b.y+C1*v.k-5,'33 ft',11,'#5d6658')+tx(b.x,b.y+C2*v.k-5,'66 ft',11,'#5d6658')}
+ let lastP=o.tee;T.forEach((t,i)=>{const s=start(oo,i).p,e=stop(oo,i);if(t.end==='prev')return;if(!e)return;const from=s||lastP;if(from){const a=X(from),b=X(e),d=tdist(oo,i);m+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${map?'#fff':'#24508a'}" stroke-width="3" ${s?'':'stroke-dasharray="3 7"'}/>`;
+   if(Math.hypot(a.x-b.x,a.y-b.y)>46)m+=tx((a.x+b.x)/2,(a.y+b.y)/2+4,s?(d==null?'penalty':ft(d)):'not known',13)}lastP=e});
+ if(o.tee){const a=X(o.tee);m+=`<rect x="${a.x-11}" y="${a.y-8}" width="22" height="16" rx="3" fill="#444" stroke="#fff" stroke-width="2"/>`+tx(a.x+36,a.y+5,'Tee '+o.teeName,12)}
+ if(o.basket){const b=X(o.basket);m+=`<circle cx="${b.x}" cy="${b.y}" r="9" fill="#ffc94a" stroke="#4a3700" stroke-width="2.5"/><path d="M${b.x-5} ${b.y}h10M${b.x} ${b.y-5}v10" stroke="#4a3700" stroke-width="2"/>`}
+ if(R.live&&S.gps){const p=X(S.me);m+=`<circle cx="${p.x}" cy="${p.y}" r="16" fill="#1a73e8" fill-opacity=".22"/><circle cx="${p.x}" cy="${p.y}" r="7" fill="#1a73e8" stroke="#fff" stroke-width="2.5"/>`}
+ T.forEach((t,i)=>{if(t.end!=='here'||!t.pos)return;const p=X(t.pos),me=edit&&i===S.mv.i;if(!map&&!me&&t.src==='marked')m+=`<circle cx="${p.x}" cy="${p.y}" r="${t.err*v.k}" fill="#24508a" fill-opacity=".09"/>`;
+  if(me){const w0=S.mv.was&&X(S.mv.was);if(w0)m+=`<circle cx="${w0.x}" cy="${w0.y}" r="11" fill="none" stroke="#24508a" stroke-width="2" stroke-dasharray="3 3"/>`;
+   m+=MV==='D'?`<line x1="${p.x}" y1="${p.y}" x2="${p.x}" y2="${p.y+62}" stroke="#c0430f" stroke-width="3"/><circle cx="${p.x}" cy="${p.y+74}" r="26" fill="#c0430f" data-drag="1" style="cursor:grab"/><text x="${p.x}" y="${p.y+79}" fill="#fff" font-size="13" text-anchor="middle" pointer-events="none">Drag</text>`:'';
+   m+=`<circle cx="${p.x}" cy="${p.y}" r="12" fill="#c0430f" stroke="#fff" stroke-width="2.5"/><text x="${p.x}" y="${p.y+5}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">${i+1}</text>`+(MV==='C'?`<path d="M${p.x-44} ${p.y}h28M${p.x+16} ${p.y}h28M${p.x} ${p.y-44}v28M${p.x} ${p.y+16}v28" stroke="#c0430f" stroke-width="3"/>`:'')}
+  else m+=`<g data-a="thr:${i}" style="cursor:pointer"><circle cx="${p.x}" cy="${p.y}" r="24" fill="#0000"/><circle cx="${p.x}" cy="${p.y}" r="13" fill="${t.pen?'#a62a1d':'#24508a'}" stroke="#fff" stroke-width="2.5"/><text x="${p.x}" y="${p.y+5}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">${i+1}</text></g>`});
+ if(map)m+=`<text x="10" y="${h-ins[1]-10}" fill="#fff" font-size="12" opacity=".9">[Google logo and credit] Placeholder for the satellite map</text>`;
+ return `<svg width="${w}" height="${h}">${m}</svg>`}
+let PA;const pic=(o,x,y,w,h,ins=[0,0],edit,extra='')=>{PA=[o,w,h,ins,edit];return`<div id="pic" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra}">${svg(o,w,h,ins,edit)}</div>`};
+const mapBtns=(x,y)=>`<div class="abs card" style="right:${x}px;top:${y}px;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;width:48px">${b('zoom:1','+','','border-radius:0;font-size:20px;background:#fff')}${b('zoom:-1','−','','border-radius:0;font-size:20px;background:#fff')}${b('fit','Fit','','border-radius:0;font-size:13px;padding:0;background:#fff')}</div>`;
+// ---------- parts ----------
+const b=(a,x,c='',st='',dis)=>`<button data-a="${a}" class="${c}" style="${st}" ${dis?'disabled':''}>${x}</button>`;
+const over=n=>n>0?'+'+n:n===0?'0':''+n;
+const total=()=>{let s=0,p=0;R.holes.forEach(o=>{if(o.ended){s+=score(o.T);p+=o.par}});return{s,d:s-p}};
+function signs(){const a=[];if(!S.gps)a.push('no GPS');else if(S.bad)a.push('GPS ±60 ft');if(!S.watch&&R.live)a.push('no watch');if(S.mode==='map'&&!S.net)a.push('no network: plain drawing');return a.map(x=>`<span class="sign">${x}</span>`).join(' ')+(o_().check?` ${b('conf:'+S.hi,'check','sign','min-height:36px;background:#ffb74d')}`:'')+(R.live&&S.watch&&S.wh!==S.hi?`<div style="margin-top:6px">${b('towatch','Watch: hole '+R.holes[S.wh].name+' ›','card','background:#fff;font-size:14px;font-weight:600;min-height:48px')}</div>`:'')}
+const cd=()=>S.gps?dist(S.me,o_().basket):null;
+const prompt_=()=>{const o=o_();return !R.live?null: !o.tee&&!o.T.length&&!o.skipT?'tee':o.ended&&!o.basket&&!o.skipB?'basket':null};
+const near=()=>{const d=cd();return o_().T.length>0&&!S.bad&&d!=null&&d<=C2};
+const markT=()=>{const t=o_().T[o_().T.length-1];return t&&t.find?'Finding position…':now()-S.last<5000?'Marked ✓':near()?'Missed<br>Mark':'Mark'};
+const markC=()=>'mk'+(now()-S.last<5000?' off':'');
+const modeBtn=()=>S.key&&S.net?`<div class="row" style="gap:0;background:#e1e6dc;border-radius:14px">${b('mode:map','Map',S.mode==='map'?'sel':'','min-height:40px;background-clip:padding-box')}${b('mode:draw','Drawing',S.mode==='draw'?'sel':'','min-height:40px')}</div>`:'';
+function qrow(){const q=question();if(!q)return'';if(q.type==='fair')return`<div class="row"><span class="sm">Where did throw 1 stop?</span></div><div class="row">${b('fair:on','Fairway','g','background:#cfe6c8')}${b('fair:off','Off fairway','g','background:#ecdcb8')}</div>`;
+ return`<div class="sm">Putt range of the next throw?</div><div class="row" style="gap:5px">${RANGES.map((r,i)=>b('putt:'+i,r,'g '+(i===q.r?'sel':''),'padding:0 3px;font-size:13px;min-height:46px')).join('')}</div>`}
+function mainBtns(h=76){const o=o_(),pr=prompt_();if(pr)return`<div class="c">Stand at the ${pr}. It has no position yet.</div><div class="row">${b('mk1:'+pr,'Mark the '+pr,'mk',`flex:3;height:${h}px`)}${b('skip:'+pr,'Skip','',`flex:1;height:${h}px`)}</div>`;if(o.ended){const n=R.holes[nextI()];return b('go:1',!lastHole()?`Hole ${n.name} ›`:'Finish the round','mk',`width:100%;height:${h}px`)}
+ return`<div class="row">${b('mark',markT(),markC(),`flex:3;height:${h}px`)}${b('basket','In the<br>basket','bk',`flex:2;height:${h}px;line-height:1.15`)}</div>`}
+const scoreRow=()=>{const o=o_();return`<div class="row">${b('minus','−','','width:52px;font-size:24px')}<div class="c" style="width:58px"><div class="sm dim">Score</div><b style="font-size:26px;line-height:1">${score(o.T)}</b></div>${b('plus','+','','width:52px;font-size:24px')}<span class="g"></span>${o.ended?'':b('pen','Penalty','pn')}${b('undo','Undo','','',!o.hist.length)}</div>`};
+const facts=(o,i)=>{const t=o.T[i],pt=puttOf(o,i),d=tdist(o,i);const a=[];if(t.find)return'Finding position…';if(t.pen)a.push('Penalty: '+t.pen+(t.end==='prev'?', previous lie':''));if(unplaced(t))a.push('No position');const z=zone(o,i);if(z!=='Not known'&&t.pen!=='OB')a.push(z);if(pt)a.push(pt.r===3?'Not a putt':'Putt '+RANGES[pt.r]+(pt.conf?'':'?'));return a.join(' · ')||'Landing zone not known'};
+const numC=t=>'num'+(unplaced(t)?' u':t.end==='basket'?' b':t.pen?' p':'');
+function tlist(add){const o=o_();if(!o.T.length)return'<div class="dim sm c" style="padding:14px">No throws yet. The first lie is the tee.</div>';let m='';o.T.forEach((t,i)=>{if(add)m+=b('ins:'+i,'+ Add a throw here','add');m+=b('thr:'+i,`<span class="${numC(t)}">${i+1}</span><span class="g" style="flex:1"><b>${t.pen?'–':ft(tdist(o,i))}</b><br><span class="sm dim">${facts(o,i)}</span></span><span class="dim">›</span>`,'thr')});if(add&&!o.ended)m+=b('ins:'+o.T.length,'+ Add a throw here','add');return m}
+const endLine=()=>{const o=o_(),n=score(o.T)-o.par;return`Hole ended · ${n===0?'Par':over(n)}`};
+// ---------- live round: three layouts ----------
+function liveA(){const o=o_(),q=question(),bot=q?(q.type==='fair'?296:290):prompt_()?244:214;
+ return pic(o,0,0,412,915,[170,bot+14])
+ +`<div class="abs card" style="left:10px;right:10px;top:36px;padding:6px"><div class="row">${b('go:-1','‹','','width:48px;font-size:22px',S.hi===R.first)}<button data-a="sheet:holes" class="g" style="background:none;line-height:1.2"><b style="font-size:19px">Hole ${o.name}</b> ▾<br><span class="sm dim">Par ${o.par} · Tee ${o.teeName} · Total ${over(total().d)}</span></button>${b('go:1','›','','width:48px;font-size:22px')}</div></div>`
+ +`<div class="abs card" style="left:10px;top:112px;padding:6px 14px"><b style="font-size:34px;line-height:1.05">${S.bad&&S.gps?'≈':''}${ft(cd())}</b><div class="sm dim">${o.basket?'to the basket':'no basket position'}</div></div>`
+ +`<div class="abs" style="left:10px;top:182px">${signs()}</div><div class="abs" style="right:10px;top:112px">${modeBtn()}</div>`+mapBtns(10,162)
+ +`<div class="abs card" style="left:0;right:0;bottom:0;border-radius:26px 26px 0 0;padding:14px 12px 22px;display:flex;flex-direction:column;gap:10px">${q?qrow():o.ended?`<b class="c">${endLine()}</b>`:''}${scoreRow()}${mainBtns()}${!q&&!o.ended?'':''}</div>`
+ +(o.T.length?`<div class="abs" style="right:10px;bottom:${bot+(o.ended?40:8)}px">${b('sheet:throws','Throws ('+o.T.length+')','card','background:#fff;min-height:44px')}</div>`:'')}
+function liveB(){const o=o_(),q=question();
+ return`<div class="abs row" style="left:8px;right:8px;top:32px">${b('go:-1','‹','','width:48px;font-size:22px',S.hi===R.first)}<button data-a="sheet:holes" class="g" style="background:none;line-height:1.2"><b style="font-size:19px">Hole ${o.name}</b> ▾<br><span class="sm dim">Par ${o.par} · Tee ${o.teeName} · Total ${over(total().d)}</span></button><div style="text-align:right;padding:0 4px"><b style="font-size:28px;line-height:1">${S.bad&&S.gps?'≈':''}${ft(cd())}</b><div class="sm dim">to the basket</div></div>${b('go:1','›','','width:48px;font-size:22px')}</div>`
+ +pic(o,0,92,412,330)+`<div class="abs" style="left:10px;top:100px">${signs()}</div><div class="abs" style="right:10px;top:100px">${modeBtn()}</div>`+mapBtns(10,266)
+ +`<div class="abs" style="left:0;right:0;top:422px;bottom:0;display:flex;flex-direction:column;gap:8px;padding:8px 12px 22px"><div id="tl" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px">${tlist(true)}</div>${q?qrow():o.ended?`<b class="c">${endLine()}</b>`:''}${scoreRow()}${mainBtns(70)}</div>`}
+function liveC(){const o=o_(),q=question();if(S.big)return pic(o,0,0,412,915,[100,90])+`<div class="abs row" style="left:10px;right:10px;top:40px">${b('big','‹ Back','card','background:#fff')}<span class="g"></span>${modeBtn()}</div>`+mapBtns(10,100)+`<div class="abs" style="left:10px;top:100px">${signs()}</div>`;
+ return`<div id="strip" class="abs row" style="left:0;right:0;top:32px;gap:4px;overflow-x:auto;padding:4px 10px;scrollbar-width:none">${R.holes.map((h,i)=>`<button data-a="hole:${i}" class="${i===S.hi?'sel':''}" style="flex:none;width:46px;padding:0;line-height:1.15"><span style="font-size:12px">${h.name}</span><br><b>${h.T.length?score(h.T)+(h.ended?'':'…'):'–'}</b></button>`).join('')}</div>`
+ +`<div class="abs c" style="left:0;right:0;top:100px"><b style="font-size:19px">Hole ${o.name}</b> <span class="dim">· Par ${o.par} · Tee ${o.teeName}</span><div style="font-size:96px;font-weight:700;line-height:1.05">${S.gps?(S.bad?'≈':'')+Math.round(cd()??0):'–'}</div><div class="dim">feet to the basket</div><div style="margin-top:4px">${signs()||'&nbsp;'}</div></div>`
+ +`<div class="abs" style="left:12px;top:296px;width:388px;height:190px">${pic(o,0,0,150,190,[8,8],false,'border-radius:18px;pointer-events:none')}<button data-a="big" class="abs" style="left:0;top:0;width:150px;height:190px;background:none"></button><span class="abs sign" style="left:8px;bottom:8px;pointer-events:none">Enlarge</span><div id="tl" class="abs" style="left:158px;right:0;top:0;bottom:0;overflow-y:auto">${tlist(false)}</div></div>`
+ +`<div class="abs" style="left:0;right:0;bottom:0;padding:10px 12px 22px;display:flex;flex-direction:column;gap:10px">${q?qrow():o.ended?`<b class="c">${endLine()}</b>`:''}${scoreRow()}${mainBtns(120)}</div>`}
+// ---------- move a lie ----------
+function moveScr(){const o=o_(),m=S.mv,i=m.i,T=o.T.map((t,j)=>j===i?{...t,end:'here',pos:m.p}:t),oo={...o,T};if(S.start){S.start=false;const f=fitView(o,412,915,[180,250]),q=toHole(o,m.p);S.view=MV==='C'?{k:f.k*1.4,cx:q.c,cy:q.a}:f}
+ const db=dist(m.p,o.basket),z=db==null?'':db<=C1?'Circle 1':db<=C2?'Circle 2':'Outside the circles',d0=dist(start(oo,i).p,m.p),nx=i+1<T.length?dist(m.p,stop(oo,i+1)):null,cell=(v,l)=>`<div class="g c"><b style="font-size:22px">${v}</b><div class="sm dim" style="font-size:12px">${l}</div></div>`;
+ return pic(o,0,0,412,915,[180,250],true)+`<div class="abs card" style="left:10px;right:10px;top:36px;padding:12px"><b style="font-size:18px">${m.was?'Move the lie':'Set the lie'} after throw ${i+1}</b><div class="row" style="margin-top:6px">${cell(T[i].pen?'–':ft(d0),'throw '+(i+1))}${cell(ft(db),z||'to the basket')}${cell(ft(nx),'next throw')}</div></div>`+mapBtns(10,180)
+ +`<div class="abs card" style="left:0;right:0;bottom:0;border-radius:26px 26px 0 0;padding:14px 12px 22px;display:flex;flex-direction:column;gap:10px">${MV==='S'?`<div class="row">${b('mvstep:-5,0','← 5 ft','g')}<div style="display:flex;flex-direction:column;gap:6px;flex:1.6">${b('mvstep:0,5','↑ 5 ft to the basket')}${b('mvstep:0,-5','↓ 5 ft to the tee')}</div>${b('mvstep:5,0','5 ft →','g')}</div>`:`<div class="c sm dim">${MV==='D'?'Drag the orange handle.':'Drag the drawing. The cross stays in the center.'} ${m.was?'Moved '+ft(dist(m.was,m.p))+'.':''}</div>`}${R.live?b('mvme','Use my position now','','',!S.gps):''}<div class="row">${b('mvcancel','Cancel','g')}${b('mvsave','Save','g prim')}</div></div>`}
+// ---------- sheets ----------
+function throwSheet(i){const o=o_(),t=o.T[i];if(!t)return'';const end=t.end==='basket',s=start(o,i),d=dist(stop(o,i),o.basket),inC=d!=null&&d<=C2,pt=puttOf(o,i),un=unplaced(t);
+ const chip=(a,x,on)=>b(a,x,on?'sel':'','min-height:44px;font-size:14px');
+ let m=`<div class="row"><h3 class="g">Throw ${i+1}</h3>${b('undo','Undo','','',!o.hist.length)}${b('close','Close','pl')}</div><div>${t.pen?'':`<b>${ft(tdist(o,i))}</b> · `}${end?'In the basket':un?'No position (unplaced throw)':t.end==='prev'?'Next throw from the previous lie':ft(d)+' to the basket'}<br><span class="sm dim">${un||end||t.end==='prev'?'':(t.src==='hand'?'Moved by hand':'Marked on the '+t.dev+', GPS ±'+t.err+' ft')}</span></div>`;
+ if(!end){m+=`<div class="lab">Lie after this throw</div><div class="chips">${b('move:'+i,un||t.end==='prev'?'Set the position':'Move the lie','prim')}${t.pen?chip('sl:prev','Previous lie',t.end==='prev'):''}${un?'':chip('sl:unknown','Not known',false)}</div>`;
+  m+=`<div class="lab">Landing zone</div>`+(t.pen==='OB'?'<div>Out of bounds (from the penalty)</div>':inC?`<div>${zone(o,i)} (from the position)</div>`:`<div class="chips">${chip('sz:on','Fairway',t.zone==='on')}${chip('sz:off','Off fairway',t.zone==='off')}${un?chip('sz:c1','Circle 1',t.zone==='c1')+chip('sz:c2','Circle 2',t.zone==='c2'):''}${chip('sz:','Not known',!t.zone)}</div>`);
+  m+=`<div class="lab">Penalty</div><div class="chips">${chip('sp:','None',!t.pen)}${REASONS.map(r=>chip('sp:'+r,r,t.pen===r)).join('')}</div>`}
+ if(!s.tee)m+=`<div class="lab">Putt range${pt&&!pt.conf?' (suggested, not confirmed)':''}</div><div class="chips">${RANGES.map((r,j)=>chip('sr:'+j,r,pt&&pt.r===j)).join('')}</div>`;
+ return m+`<div class="row" style="margin-top:6px">${b('ins:'+i,'Add a throw before','g','font-size:14px')}${end?'':b('ins:'+(i+1),'Add a throw after','g','font-size:14px')}</div>${b('del',end?'Remove. The hole is then not ended':'Remove this throw','pn')}`}
+function sheet(){const s=S.sheet,o=R&&o_();if(!s)return'';let m='';
+ if(s.k==='pen')m=`<h3>Penalty: which reason?</h3>${REASONS.map(r=>b('reason:'+r,{OB:'OB (out of bounds)',Mandatory:'Mandatory (missed)',Lost:'Lost disc','Re-throw':'Re-throw',Other:'Other'}[r],'pn','min-height:56px')).join('')}${b('close','Cancel','pl')}`;
+ if(s.k==='where')m=`<h3>${s.x}: next throw from?</h3>${b('here','Here','mk','height:72px')}${b('prevlie','Previous lie','','height:64px')}${b('close','Cancel','pl')}`;
+ if(s.k==='askend')m=`<h3>Hole ${o.name}. Last throw in the basket?</h3><div>Score ${score(o.T)+1}</div>${b('endyes','Yes','bk','height:64px')}${b('endno','No, not ended','','height:56px')}${b('close','Cancel','pl')}`;
+ if(s.k==='throws')m=`<div class="row"><h3 class="g">Hole ${o.name}: ${o.T.length} throws, score ${score(o.T)}</h3>${b('undo','Undo','','',!o.hist.length)}${b('close','Close','pl')}</div><div>${tlist(true)}</div>`;
+ if(s.k==='throw')m=throwSheet(s.i);
+ if(s.k==='holes'){const seg=(x,y,on)=>b(x,y,on?'sel':'','min-height:44px');m=`<div class="row"><h3 class="g">Hole ${o.name}</h3>${b('close','Close','pl')}</div>
+  <div class="row"><span class="g">Tee</span>${o.h.tees.map((t,i)=>seg('tee1:'+i,t.name,t===o.t)).join('')}${b('addtee','+ Tee','pl','min-height:44px')}</div>
+  <div class="row"><span class="g">Par of tee ${o.teeName}</span>${b('par:-1','−','','width:52px;font-size:22px')}<b style="width:30px;font-size:22px" class="c">${o.par}</b>${b('par:1','+','','width:52px;font-size:22px')}</div>
+  <div class="row">${b('again:tee',o.tee?'Mark the tee again':'Mark the tee','g','font-size:14px')}${b('again:basket',o.basket?'Mark the basket again':'Mark the basket','g','font-size:14px')}</div>
+  ${(q=>q?`<div class="sm dim">Your average from tee ${o.teeName}: <b>${q.avg}</b> · Best: <b>${q.best}</b> (${q.n} rounds)</div>`:'')(holeSt(o.h,o.t))}
+  <div class="lab">Go to a hole</div><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">${R.holes.map((h,i)=>b('hole:'+i,`<span style="font-size:12px">${h.name}</span><br><b>${h.T.length?score(h.T)+(h.ended?'':'…'):'–'}</b>`,i===S.hi?'sel':'','padding:4px 0;line-height:1.2'+(h.check?';outline:3px solid #ffb74d':''))).join('')}</div>${R.holes.some(h=>h.check)?'<div class="sm"><span class="sign">check</span> The holes with an orange border have two scores.</div>':''}
+  <div class="row">${b('home','Home screen','g')}${b('sheet:finish','Finish the round','g pn')}</div>`}
+ if(s.k==='cause')m=`<h3>The ${s.w} has a position. Why do you mark it again?</h3><div class="sm dim">The new mark is ${ft(dist(S.me,o[s.w]))} from the old one.</div>${b('cause:moved','It moved','prim','height:60px')}<div class="sm dim">Old rounds keep the old position.</div>${b('cause:correct','Correct the position','','height:60px')}<div class="sm dim">The old mark was wrong. The app calculates the distances again in all rounds that used it.</div>${b('close','Cancel','pl')}`;
+ if(s.k==='newtee')m=`<h3>New tee on hole ${o.name}</h3><div class="lab">Name of the tee</div><input data-f="tee" value="${S.f.tee}"><div class="sm dim">The par starts as ${o.h.tees[0].par}, the par of tee ${o.h.tees[0].name}.</div>${b('teeok','Add and use this tee','prim')}${b('close','Cancel','pl')}`;
+ if(s.k==='finish'){const g=(t,f)=>{const u=R.holes.map((h,i)=>[h,i]).filter(([h])=>f(h));return!u.length?'':u.length>6?`<div>${t}: ${u.length} holes</div>`:`<div class="row"><span class="g">${t}</span>${u.map(([h,i])=>b('hole:'+i,h.name,'','min-height:44px;min-width:48px')).join('')}</div>`},x=g('Not ended',h=>h.T.length&&!h.ended)+g('Not played',h=>!h.T.length);m=`<h3>Finish the round?</h3><div>Total ${total().s} (${over(total().d)}) for ${R.holes.filter(h=>h.ended).length} ended holes</div>${x?x+'<div class="sm dim">These holes do not count in the total. Tap a hole to go to it. You can also correct it after the round.</div>':''}${S.watch?'':'<div class="sign">The watch possibly has marks that it did not send. It sends them when it connects again.</div>'}${b('finish','Finish the round','prim','height:60px')}${b('close','Continue to play','')}`}
+ if(s.k==='ptee')m=`<div class="row"><h3 class="g">Hole ${o.name}</h3>${b('close','Close','pl')}</div><div class="row"><span class="g">Tee that you used</span>${o.h.tees.map((t,i)=>b('tee1:'+i,t.name,t===o.t?'sel':'')).join('')}</div>`;
+ if(s.k==='delr')m=`<h3>Delete the round of ${R.date}?</h3><div>${R.course.name}, ${rtot(R).s} (${over(rtot(R).d)}). The round and its throws also go away from the statistics. You cannot reverse this.</div>${b('delr','Delete the round','pn','height:60px')}${b('close','Cancel','','height:56px')}`;
+ if(s.k==='conf'){const c=o.check,q=(T,e)=>`${T.length} ${T.length===1?'throw':'throws'}${T.some(t=>t.pen)?', '+T.filter(t=>t.pen).length+' penalty':''}<br>${e?'ended':'not ended'}`;m=`<h3>Hole ${o.name}. Which is correct?</h3><div class="row">${b('usew',`Watch<br><b style="font-size:44px;line-height:1.1">${score(o.T)}</b><br><span class="sm">${q(o.T,o.ended)}</span>`,'g','height:150px')}${b('usep',`Phone<br><b style="font-size:44px;line-height:1.1">${score(c.T)}</b><br><span class="sm">${q(c.T,c.ended)}</span>`,'g','height:150px')}</div><div class="sm dim">The two devices changed this hole without a connection. If neither is correct, select one and then correct it.</div>${b('later','Later','pl','height:52px')}`}
+ if(s.k==='share')m=`<h3>[Android share menu]</h3><div class="sm dim">me-disc-2026-12-27.json, ${DB.rounds.length} rounds${R?' and the unfinished round':''}</div>${['Google Drive','Gmail','Files'].map(x=>b('share',x)).join('')}${b('close','Cancel','pl')}`;
+ if(s.k==='pick')m=`<h3>[Android file picker]</h3>${b('pick:old','me-disc-2026-11-16.json')}${b('pick:new','me-disc-2027-05-02.json (from a newer app version)')}${b('close','Cancel','pl')}`;
+ if(s.k==='newer')m=`<h3>Update the app first</h3><div>A newer app version made this file. Nothing changed on the phone.</div>${b('close','OK','prim')}`;
+ if(s.k==='warn'){const l=DB.rounds.filter(x=>!s.F.rounds.includes(x));m=`<h3>Replace all data?</h3><div class="row"><div class="g c card" style="padding:10px"><span class="sm dim">In the file</span><br><b style="font-size:28px">${s.F.rounds.length}</b> rounds</div><div class="g c card" style="padding:10px"><span class="sm dim">On the phone</span><br><b style="font-size:28px">${DB.rounds.length}</b> rounds</div></div>${l.length?`<div class="sign" style="font-size:15px;padding:10px">${l.length} ${l.length===1?'round':'rounds'} on the phone ${l.length===1?'is':'are'} not in the file: ${l.map(x=>x.date).join(', ')}.</div>`:''}<div class="sm dim">The app keeps one copy of the old data. You can go back to it in the settings.${S.safe?' This replaces the copy from the import before.':''}</div>${b('doimp','Replace all data','pn','height:60px')}${b('close','Cancel','','height:56px')}`}
+ if(s.k==='safe')m=`<h3>Go back to the old data?</h3><div>The old data has ${S.safe.rounds.length} rounds. The app has ${DB.rounds.length} rounds now.</div><div class="sm dim">The two exchange places, thus you can reverse this.</div>${b('dosafe','Go back to the old data','prim','height:60px')}${b('close','Cancel','','height:56px')}`;
+ if(s.k==='stale')m=`<h3>The round of yesterday is not finished</h3><div>${R.course.name} · Hole ${o.name} · Total ${over(total().d)} for ${R.holes.filter(h=>h.ended).length} ended holes</div>${b('sheet:finish','Finish the round','prim','height:60px')}${b('close','Continue to play','','height:56px')}`;
+ if(s.k==='rename')m=`<h3>${s.t}</h3><input data-f="nm" value="${S.f.nm}">${b('renok','Save','prim')}${b('close','Cancel','pl')}`;
+ return`<div class="scrim" data-a="close"></div><div class="sheet" id="sh">${m}</div>`}
+const tees=c=>[...new Set(c.holes.filter(h=>!h.hidden).flatMap(h=>h.tees.map(t=>t.name)))];
+const rtot=x=>{let s=0,p=0;x.holes.forEach(o=>{if(o.ended){s+=score(o.T);p+=o.par}});return{s,d:s-p}};
+const contCard=()=>R?`<button data-a="cont" class="prim" style="height:92px;border-radius:20px;text-align:left;padding:0 18px"><span style="font-size:20px">Continue the round ›</span><br><span class="sm" style="font-weight:400">${R.course.name} · Hole ${o_().name} · Total ${over(total().d)}</span></button>`:'';
+const cCard=(c,i)=>{const l=DB.rounds.find(x=>x.course===c);return b('course:'+i,`<b style="font-size:19px">${c.name}</b><br><span class="sm dim">${c.holes.filter(h=>!h.hidden).length} holes · ${l?'Last round '+l.date+': '+rtot(l).s+' ('+over(rtot(l).d)+')':'No rounds yet'}</span>`,'crd','',!!R)};
+const rCard=x=>b('round:'+DB.rounds.indexOf(x),`<div class="row"><span class="g"><b>${x.course.name}</b><br><span class="sm dim">${x.date} · Tee ${x.tee}${x.holes.every(o=>o.ended)?'':' · '+x.holes.filter(o=>o.ended).length+' of '+x.holes.length+' holes'}</span>${x.holes.some(o=>o.check)?' <span class="sign">check</span>':''}</span><b style="font-size:20px">${rtot(x).s} <span class="dim sm">(${over(rtot(x).d)})</span></b></div>`,'crd');
+const empty=()=>`<div class="page" style="justify-content:center;gap:14px"><h3 class="c">me-disc</h3><div class="c dim">There are no courses and no rounds.</div>${b('newc','Add a course','prim','height:64px')}${b('import','Import a file','','height:56px')}${S.safe?b('sheet:safe','Go back to the old data','pl'):''}<div class="c sm dim">Import a file to get back the rounds from an export file.</div></div>`;
+const tabs=()=>`<div class="tabs">${[['play','Play'],['rounds','Rounds'],['stats','Statistics'],['set','Settings']].map(([k,n])=>b('tab:'+k,n,S.tab===k?'sel':'')).join('')}</div>`;
+function home(){if(!DB.courses.length&&!DB.rounds.length)return empty();
+ if(HM==='T')return`<div class="page" style="padding-bottom:100px">${S.tab==='play'?`<h3>Play</h3>${contCard()}<div class="lab">${R?'Finish the round before you start a new one.':'Select a course'}</div>${DB.courses.map(cCard).join('')}${b('newc','+ New course','pl')}`:S.tab==='rounds'?`<h3>Rounds</h3>${DB.rounds.map(rCard).join('')}`:`<h3>${S.tab==='stats'?'Statistics':'Settings'}</h3><div class="dim">This comes in a later group of screens.</div>`}</div>${tabs()}`;
+ const l=DB.rounds[0],i=l?DB.courses.indexOf(l.course):0;
+ return`<div class="page"><h3>me-disc</h3>${S.late?msg(S.late,b('seelate','See the round','g prim')+b('okl','OK','g')):''}${S.orphan?msg('The watch has 3 throws for a round that is not in the app.',b('orphdel','Delete','g pn')+b('orphlat','Later','g')):''}${R?contCard():b('course:'+i,`<span style="font-size:21px">Play ${DB.courses[i].name} ›</span><br><span class="sm" style="font-weight:400">The course of the last round</span>`,'prim','height:96px;border-radius:20px;text-align:left;padding:0 18px')}${!R&&S.since>=5&&!S.hush?msg(S.since+' finished rounds without an export.',b('export','Export','g prim')+b('hush','Not now','g'),'#fff'):''}<div class="lab">Other courses</div>${DB.courses.map((c,j)=>j===i?'':cCard(c,j)).join('')}${b('newc','+ New course','')}<div class="lab">Last rounds</div>${DB.rounds.slice(0,3).map(rCard).join('')}${b('goto:rounds','All rounds','pl')}<div class="row">${b('goto:stats','Statistics','g')}${b('goto:set','Settings'+(S.autoOld||S.big_?' <span class="sign">!</span>':''),'g')}</div></div>`}
+const msg=(t,bs,bg='#ffe9c4')=>`<div style="background:${bg};border-radius:18px;padding:12px 14px;box-shadow:0 1px 4px #0003"><div style="margin-bottom:8px">${t}</div><div class="row">${bs}</div></div>`;
+const top_=(back,t,x='')=>`<div class="row">${b(back,'‹','','width:48px;font-size:22px')}<h3 class="g" style="font-size:22px">${t}</h3>${x}</div>`;
+function newc(){return`<div class="page">${top_('home','New course')}<div class="lab">Name</div><input data-f="name" value="${S.f.name.replace(/["<>&]/g,'')}" placeholder="For example, West Fork"><div class="lab">Number of holes</div><div class="row">${b('nh:-1','−','','width:64px;font-size:24px')}<b class="g c" style="font-size:34px">${S.f.n}</b>${b('nh:1','+','','width:64px;font-size:24px')}</div><div class="row">${b('nh:'+(9-S.f.n),'9 holes','g')}${b('nh:'+(18-S.f.n),'18 holes','g')}</div><div class="lab">Tees on each hole</div><div class="row">${[1,2,3].map(n=>b('nt:'+n,['One','Two: A, B','Three: A, B, C'][n-1],'g '+(S.f.nt===n?'sel':''),'font-size:14px')).join('')}</div>${b('mkc','Add the course','prim','height:60px;margin-top:10px')}<div class="sm dim">The holes get the names 1 to ${S.f.n}, and each tee has par 3. You can change this later. You mark the tees and the baskets when you play.</div></div>`}
+function startScr(){const c=DB.courses[S.c],hs=c.holes.filter(h=>!h.hidden),ts=tees(c),mp=hs.filter(h=>h.basket&&h.tees.some(t=>t.pos)).length;
+ return`<div class="page">${top_('home',c.name,b('edit','Edit','pl'))}<div class="dim">${hs.length} holes · ${mp===hs.length?'all have positions':mp?mp+' have positions':'no positions yet. You mark the tees and the baskets when you play.'}</div>
+ ${ts.length>1?`<div class="lab">Tee for the round</div><div class="row">${ts.map(t=>b('ft:'+t,'Tee '+t,'g '+(t===S.f.tee?'sel':''),'height:60px')).join('')}</div><div class="sm dim">You can change the tee on each hole.</div>`:''}
+ <div class="lab">First hole</div><div class="row">${b('ff:-1','‹','','width:56px;font-size:22px')}<b class="g c" style="font-size:22px">Hole ${hs[S.f.first].name}</b>${b('ff:1','›','','width:56px;font-size:22px')}</div>${S.f.first?`<div class="sm dim">The round ends after hole ${hs[(S.f.first+hs.length-1)%hs.length].name}.</div>`:''}
+ ${b('go1','Start the round','mk','height:84px;margin-top:14px')}${S.watch?'<div class="sm dim c">Then tap “Start GPS” on the watch.</div>':'<div class="c"><span class="sign">no watch</span></div>'}</div>`}
+function editScr(){const c=DB.courses[S.c];return`<div class="page">${top_('back2:start',c.name,b('ren:c','Rename','pl'))}${c.holes.map((h,i)=>h.hidden?`<div class="row dim" style="padding:0 14px"><span class="g">Hole ${h.name} (hidden)</span>${b('eshow:'+i,'Show again','pl')}</div>`:b('eh:'+i,`<div class="row"><b style="width:62px">Hole ${h.name}</b><span class="g sm dim">${h.tees.map(t=>t.name+': par '+t.par).join(' · ')}<br>${h.basket&&h.tees.every(t=>t.pos)?'All positions marked':[h.basket?'':'no basket position',...h.tees.map(t=>t.pos?'':'no position for tee '+t.name)].filter(Boolean).join(', ')}</span><span class="dim">›</span></div>`,'crd','padding:10px 14px')).join('')}</div>`}
+function edithScr(){const h=DB.courses[S.c].holes[S.eh];return`<div class="page">${top_('edit','Hole '+h.name,b('ren:h','Rename','pl'))}<div class="sm dim">Changes apply to new rounds. Old rounds keep their par.</div>${h.tees.map((t,i)=>`<div class="crd" style="padding:12px 14px;border-radius:18px;background:#fff"><div class="row"><b class="g">Tee ${t.name}</b>${b('ren:'+i,'Rename','pl')}</div><div class="row"><span class="g sm dim">${t.pos?'Position marked':'No position'}</span>Par ${b(`epar:${i},-1`,'−','','width:48px')}<b>${t.par}</b>${b(`epar:${i},1`,'+','','width:48px')}</div></div>`).join('')}${b('etee','+ Add a tee','pl')}<div class="dim">Basket: ${h.basket?'position marked':'no position'}. You mark a tee or a basket only during a round, at its place.</div><div class="row">${b('eadd:0','Add a hole before','g','font-size:14px')}${b('eadd:1','Add a hole after','g','font-size:14px')}</div>${b('edel','Remove this hole','pn')}</div>`}
+function stats(rs){const f=[0,0],pt=[[0,0],[0,0],[0,0]],d=[];rs.forEach(x=>x.holes.forEach(o=>o.T.forEach((t,i)=>{
+  if(i===0){const z=zone(o,0),hit=t.pen?false:['Fairway','Circle 1','Circle 2','Basket'].includes(z)?true:z==='Off fairway'?false:null;if(hit!==null){f[1]++;if(hit)f[0]++}const l=tdist(o,0);if(l!=null)d.push(l)}
+  const p=puttOf(o,i);if(p&&p.r<3){pt[p.r][1]++;if(t.end==='basket')pt[p.r][0]++}})));return{f,pt,avg:d.length?d.reduce((a,b)=>a+b)/d.length:null,max:d.length?Math.max(...d):null}}
+const pc=([a,n])=>n?`${Math.round(a/n*100)}% <span class="dim sm" style="font-weight:400">(${a} of ${n})</span>`:'–';
+const srow=(l,v)=>`<div class="row" style="padding:9px 0;border-top:1px solid #e3e8dd"><span class="g">${l}</span><b style="font-size:18px">${v}</b></div>`;
+const box_=(t,x)=>`<div style="background:#fff;border-radius:18px;padding:12px 14px 4px;box-shadow:0 1px 4px #0003"><b>${t}</b>${x}</div>`;
+const sblock=q=>box_('Tee throws',srow('Fairway hits',pc(q.f))+srow('Average distance',ft(q.avg))+srow('Longest',ft(q.max)))+box_('Putts made',[0,1,2].map(i=>srow(RANGES[i],pc(q.pt[i]))).join(''));
+const holeSt=(h,t)=>{const a=DB.rounds.flatMap(x=>x.holes.filter(o=>o.h===h&&o.t===t&&o.ended).map(o=>score(o.T)));return a.length?{n:a.length,avg:(a.reduce((x,y)=>x+y)/a.length).toFixed(1),best:Math.min(...a)}:null};
+const col=(n,p)=>n<p?'background:#cfe6c8':n>p+1?'background:#f0c4bd':n>p?'background:#f8e3df':'background:#fff';
+const endedN=x=>x.holes.filter(o=>o.ended).length;
+function sumScr(){const x=R,t=rtot(x),n=endedN(x),all=x.holes.length;
+ const head=`<div class="row">${b('home','‹','','width:48px;font-size:22px')}<div class="g"><b style="font-size:20px">${x.course.name}</b><div class="sm dim">${x.date} · Tee ${x.tee}</div></div><div style="text-align:right"><b style="font-size:34px;line-height:1">${t.s}</b> <b class="dim">(${over(t.d)})</b>${n<all?`<div class="sm dim">${n} of ${all} holes</div>`:''}</div></div>`;
+ const cell=(o,i)=>b('hole2:'+i,`<span class="dim" style="font-size:12px">${o.name}</span><br><b style="font-size:20px">${o.ended?score(o.T):o.T.length?score(o.T)+'…':'–'}</b><br><span class="dim" style="font-size:11px">par ${o.par}</span>`,'','padding:5px 0;line-height:1.15;box-shadow:0 1px 3px #0003;'+(o.ended?col(score(o.T),o.par):'background:#eceee8')+(o.check?';outline:3px solid #ffb74d':''));
+ const row=(o,i)=>b('hole2:'+i,`<div class="row"><b style="width:58px">Hole ${o.name}</b><span class="g sm dim">Par ${o.par} · ${o.T.length?(o.T[0].pen?'penalty':ft(tdist(o,0)))+', '+zone(o,0).toLowerCase().replace('not known','not known'):'not played'}</span><b style="font-size:20px;min-width:36px;text-align:center;border-radius:9px;${o.ended?col(score(o.T),o.par):''}">${o.ended?score(o.T):o.T.length?score(o.T)+'…':'–'}</b></div>`,'crd','padding:6px 12px;min-height:50px;border-radius:13px');
+ return`<div class="page" id="pg">${head}${SV==='G'?`<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">${x.holes.map(cell).join('')}</div>${x.holes.some(o=>o.check)?`<div class="sm"><span class="sign">check</span> The holes with an orange border have two scores. Tap the hole to select one.</div>`:''}<div class="sm dim c">Tap a hole to see and correct its throws.</div>${sblock(stats([x]))}`:`${sblock(stats([x]))}<div class="lab">Tap a hole to see and correct its throws.</div>${x.holes.map(row).join('')}`}${b('sheet:delr','Delete this round','pl','color:#8a2015')}</div>`}
+function pastHole(){const o=o_(),N=R.holes.length;return pic(o,0,0,412,915,[120,190])
+ +`<div class="abs card" style="left:10px;right:10px;top:36px;padding:6px"><div class="row">${b('sum','‹ Round','pl','padding:0 6px')}<button data-a="sheet:ptee" class="g" style="background:none;line-height:1.2"><b style="font-size:19px">Hole ${o.name}</b> ▾<br><span class="sm dim">Par ${o.par} · Tee ${o.teeName} · ${R.date}</span></button>${b('pgo:-1','‹','','width:44px;font-size:22px',S.hi===0)}${b('pgo:1','›','','width:44px;font-size:22px',S.hi===N-1)}</div></div><div class="abs" style="right:10px;top:112px">${modeBtn()}</div><div class="abs" style="left:10px;top:112px">${signs()}</div>`+mapBtns(10,162)
+ +`<div class="abs card" style="left:0;right:0;bottom:0;border-radius:26px 26px 0 0;padding:14px 12px 22px;display:flex;flex-direction:column;gap:10px"><div class="row">${b('minus','−','','width:52px;font-size:24px')}<div class="c" style="width:58px"><div class="sm dim">Score</div><b style="font-size:26px;line-height:1">${o.T.length?score(o.T):'–'}</b></div>${b('plus','+','','width:52px;font-size:24px')}<span class="g"></span>${b('undo','Undo','','',!o.hist.length)}</div><div class="row">${b('sheet:throws',`Throws (${o.T.length})`,'g prim','height:60px')}${o.ended?'':b('basket','In the<br>basket','bk g','height:60px;line-height:1.1')}</div></div>`}
+function statScr(){const rs=DB.rounds,cs=DB.courses,c=cs[S.sc||0],ts=c?tees(c):[],tn=ts.includes(S.st)?S.st:ts[0];
+ return`<div class="page" id="pg">${top_('home','Statistics')}<div class="sm dim">${rs.length} finished rounds on all courses</div>${sblock(stats(rs))}${c?`<div class="lab">Average and best score of each hole</div>${cs.length>1?`<div class="chips">${cs.map((x,i)=>b('sc:'+i,x.name,x===c?'sel':'')).join('')}</div>`:''}${ts.length>1?`<div class="row">${ts.map(t=>b('st:'+t,'Tee '+t,'g '+(t===tn?'sel':''))).join('')}</div>`:''}
+ <table style="width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden"><tr class="sm dim"><td style="padding:8px 12px">Hole<td>Par<td>Average<td>Best<td>Rounds</tr>${c.holes.filter(h=>!h.hidden).map(h=>{const t=h.tees.find(t=>t.name===tn)||h.tees[0],q=holeSt(h,t);return`<tr style="border-top:1px solid #e3e8dd"><td style="padding:9px 12px"><b>${h.name}</b><td>${t.par}<td><b>${q?q.avg:'–'}</b><td>${q?q.best:'–'}<td class="dim">${q?q.n:0}</tr>`}).join('')}</table>`:''}</div>`}
+function setScr(){return`<div class="page" id="pg">${top_('home','Settings')}
+ ${box_('Export file',`<div class="dim" style="padding:6px 0">Last export: <b>${S.exp||'never'}</b> · ${S.since} finished rounds since then</div>${b('export','Export all data','prim','width:100%;height:56px;margin-bottom:10px')}`)}
+ ${box_('Import',`<div class="dim" style="padding:6px 0">${R?'You cannot import during a round. Finish the round first.':'An import replaces all data in the app.'}</div>${b('import','Import a file','','width:100%;height:52px;margin-bottom:10px',!!R)}${S.safe?`<div class="dim" style="padding:0 0 6px">The app keeps the old data: ${S.safe.rounds.length} rounds, from before the last import.</div>${b('sheet:safe','Go back to the old data','','width:100%;margin-bottom:10px',!!R)}`:''}`)}
+ ${box_('Automatic backup',`<div style="padding:6px 0 10px"><span class="dim">Android last asked for the data:</span> <b>${S.autoOld?'Dec 9':S.auto}</b>${S.autoOld?'<div class="sign" style="margin-top:6px">More than 14 days ago. Check the backup in the Android settings, or export a file.</div>':''}${S.big_?'<div class="sign" style="margin-top:6px">The data is too large for the automatic backup. Export a file.</div>':''}<div class="sm dim" style="margin-top:4px">This date does not prove that the upload was successful.</div></div>`)}
+ ${box_('About',`<div class="sm dim" style="padding:6px 0 10px">me-disc 1.0. The satellite map is from Google Maps, and the Google terms apply. [Short notice and links]</div>`)}</div>`}
+const roundsScr=()=>`<div class="page" id="pg">${top_('home','Rounds')}${DB.rounds.map(rCard).join('')||'<div class="dim c">No rounds yet.</div>'}</div>`;
+function view(){return`<div class="sb" ${S.mode==='map'&&V==='A'?'':''}><span>10:24</span><span>${S.net?'5G':'no network'} · 78%</span></div>`+({move:moveScr,home,newc,start:startScr,edit:editScr,edith:edithScr,sum:sumScr,set:setScr,stats:statScr,rounds:roundsScr}[S.scr]||(R&&!R.live?pastHole:0)||{A:liveA,B:liveB,C:liveC}[V])()+sheet()+(S.toast&&now()-S.toast.t<4000?`<div class="toast">${S.toast.s}</div>`:'')}
+// ---------- the test panel ----------
+const RO=o=>({tee:o.t.real,basket:o.h.realB,T:[]}),Lh=o=>dist(o.t.real,o.h.realB),W=(o,a,c)=>toWorld(RO(o),{a,c});
+const SPOT={tee:o=>o.t.real,fw:o=>W(o,Lh(o)*.62,8),off:o=>W(o,Lh(o)*.66,-62),c2:o=>W(o,Lh(o)-50,12),c1:o=>W(o,Lh(o)-22,-8),near:o=>W(o,Lh(o)+5,4),bk:o=>o.h.realB};
+const SIM={conflict(){reset();const o=o_(),t=thr('here',SPOT.fw(o),{zone:'on'}),u=thr('here',SPOT.c1(o));o.T=[t,u,thr('here',SPOT.near(o)),thr('basket')];o.ended=true;o.check={T:[t,u,thr('basket',null,{dev:'phone'})],ended:true};S.sheet={k:'conf'}},
+ late(){SIM.finished();const x=R;ACT.home();S.late='The watch added 3 throws to holes 17 and 18 of the round of '+x.date+'.'},remind(){base();S.since=5},old(){S.autoOld=!S.autoOld},big_(){S.big_=!S.big_},orphan(){base();S.orphan=true},settings(){base();S.scr='set'},teeboth(){toast('Both devices marked the tee of hole '+o_().name+'. The app uses the position of the phone.')},finished(){reset();for(let i=3;i<18;i++)if(i!==11)fake(R.holes[i]);ACT.finish()},stop(){let u=0;R.holes.forEach(o=>o.T.forEach(t=>{if(t.find){delete t.find;t.end='unknown';u=1}}));S.scr='live';S.mv=null;S.sheet=null;S.view=null;S.mode='map';toast('The round continues. All your taps are saved.'+(u?' The last mark has no position.':''))},stale(){SIM.stop();S.toast=null;S.sheet={k:'stale'}},skip(){reset();fake(R.holes[4]);R.holes[4].T.pop();R.holes[4].ended=false;fake(R.holes[5]);S.hi=S.wh=6;S.me={...o_().t.real}},v(x){const mv=S.scr==='move';return;const N=mv?MOV:LAY,ks=Object.keys(N),c=mv?MV:V,n=ks[(ks.indexOf(c)+ +x+ks.length)%ks.length];if(mv){MV=n;S.start=true}else{V=n;S.view=null;S.big=false}try{history.replaceState(0,'',`?variant=${V}&move=${MV}`)}catch(e){}},
+ walk(x){S.me={...SPOT[x](o_())}},net(){S.net=!S.net},key(){S.key=!S.key},gps(){S.gps=!S.gps},bad(){S.bad=!S.bad},watch(){S.watch=!S.watch},wmark(){const h=S.hi;S.hi=S.wh;ACT.mark('watch');S.hi=h},wgo(d){const N=R.holes.length,n=(S.wh+ +d+N)%N,same=S.wh===S.hi;S.wh=n;if(+d>0&&S.watch&&same&&!S.sheet&&S.scr==='live')ACT.hole(n)},base,first(){base();DB.courses.push(mkCourse('Test course',9,false));ACT.course(1)},none(){base();DB={courses:[],rounds:[]}},reset,
+ wrong(){reset();const o=o_();o.T=[thr('here',SPOT.fw(o),{zone:'on'}),thr('here',toWorld(o,{a:Lh(o)*.74,c:40})),thr('basket')];o.ended=true},
+ mvtest(){SIM.wrong();ACT.move(1)},
+ details(){SIM.miss();ACT.sheet('throws')},
+ mvtest2(){SIM.miss();ACT.move(1)},
+ miss(){reset();const o=o_();o.T=[thr('here',SPOT.off(o),{zone:'off'}),thr('unknown'),thr('here',SPOT.near(o)),thr('basket')];o.ended=true}};
+function side(){const on=(c,a,x)=>`<button data-s="${a}" class="${c?'on':''}">${x}</button>`;const beg=`<h2>Start the test from</h2>${on(0,'base','Before a round')}${on(0,'none','Empty app')}${on(0,'first','New course, first round')}${on(0,'reset','Hole 4 of a round')}${on(0,'finished','A finished round')}${on(0,'skip','Hole 7, with hole 4 skipped')}<h2>Messages and files</h2>${on(0,'settings','Settings')}${on(0,'conflict','Two scores for hole 4')}${on(0,'late','Late marks from the watch')}${on(0,'orphan','Watch marks after an import')}${on(0,'remind','5 rounds without an export')}`;if(!R||!R.live||S.scr!=='live'&&S.scr!=='move')return beg+`<h2>Conditions</h2>${on(!S.watch,'watch','Watch not connected')}${on(S.autoOld,'old','Backup older than 14 days')}${on(S.big_,'big_','Data too large for the backup')}`;const o0=o_(),o={...RO(o0),T:[]},L=Lh(o0),w=240,hh=L+90,Y=p=>{const q=toHole(o,p);return[w/2+q.c,hh-30-q.a]},e=(p,r,c)=>{if(!p)return'';const[x,y]=Y(p);return`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`};
+ sdT=S.hi*97+13;let tr='';for(let i=0;i<34;i++){sdT=(sdT*16807)%2147483647;const x=sdT%w;sdT=(sdT*16807)%2147483647;const y=sdT%Math.floor(hh);if(Math.abs(x-w/2)>34||y<30)tr+=`<circle cx="${x}" cy="${y}" r="${9+i%6}" fill="#47703a" opacity=".85"/>`}
+ return`<div style="display:flex;gap:14px"><svg id="real" viewBox="0 0 ${w} ${hh}">${tr}<path d="M20 ${hh}Q60 ${hh*.5} 14 0" stroke="#d9c79c" stroke-width="9" fill="none"/>${e(o.basket,7,'#d9822b')}${e(o.tee,6,'#444')}${e(S.me,8,'#1a73e8')}</svg><div><b>The real hole.</b> You are the blue point. Click to walk, then tap the phone. The trees and the path are not in the plain drawing.<h2>Walk to</h2>${[['tee','Tee'],['fw','Fairway'],['off','Off fairway'],['c2','50 ft'],['c1','23 ft'],['near','6 ft'],['bk','Basket']].map(([k,n])=>on(0,'walk:'+k,n)).join('')}
+ <h2>Test holes</h2>${on(0,'wrong','Hole with a wrong lie')}${on(0,'miss','Hole with an unplaced throw')}</div></div>
+ ${beg}<h2>The phone stops the app</h2>${on(0,'stop','Stop the app, then open it')}${on(0,'stale','Open the app the next day')}<h2>Conditions</h2>${on(!S.net,'net','No network')}${on(!S.key,'key','Build without the API key')}${on(!S.gps,'gps','No GPS')}${on(S.bad,'bad','Large GPS error')}${on(!S.watch,'watch','Watch not connected')}<h2>The watch shows hole ${R.holes[S.wh].name}</h2>${on(0,'wgo:-1','Watch: ‹ Hole')}${on(0,'wgo:1','Watch: Hole ›')}${on(0,'wmark','Tap Mark on the watch')}${on(0,'teeboth','Both devices marked the tee')}
+ <h2>Open a correction</h2><div>${on(0,'details','Open the throw list')}${on(0,'mvtest','Open “Move the lie”')}${on(0,'mvtest2','Open “Set the lie” for an unplaced throw')}</div>
+`}
+let sdT,lastScr,lastV,lastS,down=false,dr=null;
+function draw(force){if(down&&!force)return;if(!force&&document.activeElement&&document.activeElement.matches('#ph input'))return;const v=view();if(v!==lastV){const sc={};for(const i of['tl','sh','strip','pg'])if($('#'+i)&&(i!=='pg'||lastScr===S.scr))sc[i]=[$('#'+i).scrollTop,$('#'+i).scrollLeft];$('#ph').innerHTML=v;lastV=v;lastScr=S.scr;for(const i in sc)if($('#'+i))[$('#'+i).scrollTop,$('#'+i).scrollLeft]=sc[i]}
+ const s=side();if(s!==lastS){$('#side').innerHTML=s;lastS=s}const mv=S.scr==='move';$('#vn').textContent='Round summary: '+SUM[SV];$('#bar').style.display='none'}
+const scale=()=>$('#ph').getBoundingClientRect().width/412;
+document.addEventListener('pointerdown',e=>{down=true;const p=e.target.closest('#pic');if(p)dr={x:e.clientX,y:e.clientY,drag:!!e.target.dataset.drag,moved:false}});
+document.addEventListener('pointermove',e=>{if(!dr)return;const s=scale(),dx=(e.clientX-dr.x)/s,dy=(e.clientY-dr.y)/s;if(!dr.moved&&Math.hypot(dx,dy)<5)return;dr.moved=true;dr.x=e.clientX;dr.y=e.clientY;const o=o_();
+ if(dr.drag){const q=toHole(o,S.mv.p);S.mv.p=toWorld(o,{c:q.c+dx/PV.k,a:q.a-dy/PV.k});S.mv.src='hand'}else{S.view=S.view||{...PV};S.view.cx-=dx/PV.k;S.view.cy+=dy/PV.k;if(S.scr==='move'&&MV==='C'){S.mv.p=toWorld(o,{c:S.view.cx,a:S.view.cy});S.mv.src='hand'}}
+ draw(true)});
+let noClick=0;addEventListener('pointerup',()=>{if(dr&&dr.moved)noClick=now();dr=null;setTimeout(()=>{down=false;draw()},30)});addEventListener('pointercancel',()=>{down=false;dr=null});
+document.addEventListener('click',e=>{down=false;if(now()-noClick<60)return;const a=e.target.closest('[data-a]'),s=e.target.closest('[data-s]'),r=e.target.closest('#real');
+ if(a){const[k,...x]=a.dataset.a.split(':');ACT[k](...(x.length?[x.join(':')]:[]))}else if(s){const[k,x]=s.dataset.s.split(':');SIM[k](x)}else if(r){const o=o_(),q=r.getBoundingClientRect(),L=Lh(o)+90,z=240/q.width;S.me=toWorld(RO(o),{c:(e.clientX-q.left)*z-120,a:L-30-(e.clientY-q.top)*z})}if(!e.target.closest('input'))draw(true)});
+document.addEventListener('input',e=>{if(e.target.dataset.f)S.f[e.target.dataset.f]=e.target.value});
+document.addEventListener('wheel',e=>{if(!e.target.closest('#pic'))return;e.preventDefault();ACT.zoom(e.deltaY<0?1:-1);draw()},{passive:false});
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowLeft')SIM.v(-1);else if(e.key==='ArrowRight')SIM.v(1);else return;draw()});
+draw();setInterval(draw,250);
+</script></body></html>
