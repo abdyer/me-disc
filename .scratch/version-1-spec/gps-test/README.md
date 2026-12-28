@@ -7,7 +7,7 @@ Each run makes one CSV file on the watch, in `/sdcard/Android/data/com.andydyer.
 | Button | Use |
 |---|---|
 | GPS 1 s, GPS 5 s | Records the GPS of the watch each 1 or 5 seconds. |
-| Fused 1 s | Records the fused location provider, as a comparison. |
+| Fused 1 s | Optional. Records the fused location provider, as a comparison. |
 | No GPS | Records only the battery. |
 | Keep processor on | Only for a second test, if the first test has gaps. |
 | Area | Changes between OPEN and TREES. Set it before a mark. |
@@ -36,44 +36,27 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Open "GPS test" on the watch. Permit the location with "While using the app" and "Precise", and permit notifications.
 
-## 3. Device test (before the round, approximately 25 minutes)
+## 3. Test round
 
-This test shows if the position comes from the watch or from the phone. Do it in an open public place, not at your home, because the files contain real positions.
-
-Preparation:
-
-1. Set Battery Saver to off on the phone and on the watch.
-2. Make sure that the watch is connected to the phone.
-3. Select point 1 for the phone, and point 2 at a distance of 50 m to 80 m. Points that you can find on a satellite image are best.
-
-Do these three runs. Start each run at point 1.
-
-| Run | Button | Phone |
-|---|---|---|
-| A | GPS 1 s | At point 1, screen off |
-| B | Fused 1 s | At point 1, screen off |
-| C | GPS 1 s | At point 1, with Google Maps open and navigation on |
-
-In each run:
-
-1. Put the phone at point 1. Start the run. Wait until the watch shows a position.
-2. Set the number to 1. Hold the watch above the phone and tap "Mark OTHER".
-3. Walk to point 2 **without the phone**. Set the number to 2.
-4. Make sure that the watch shows "Phone: near". If it does not, come nearer, but stay 30 m or more from the phone. Write down that distance.
-5. Stay for 2 minutes. Tap "Mark OTHER" at the start and at the end.
-6. Hold "Hold to STOP".
-
-Keep the phone in sight. **Do not play the test round before we examine this data.**
-
-## 4. Round test
+One round gives the data for the source of the position, the error and the battery. There is no separate device test, because the phone and the watch are near each other during play.
 
 Before the round:
 
 1. Charge the watch to 100%. Do not charge it during the test.
 2. Set "Wireless debugging" to off, because Wi-Fi uses the battery.
-3. Set Battery Saver to off. Do not start a workout in another app.
+3. Set Battery Saver to off on the phone and on the watch. Do not start a workout in another app.
 4. Put the phone in the bag, connected to the watch.
-5. Start "GPS 1 s" before the first tee. Wait until the watch shows a position.
+5. Start "GPS 1 s" near the first tee, in the open. Wait until the watch shows a position.
+
+Bag check (approximately 3 minutes, in the same run, before the first throw):
+
+1. Do this immediately after the start. The app records the raw GPS text only for the first 10 minutes.
+2. Put the bag with the phone down. Set the number to 91, hold the watch above the bag, and tap "Mark OTHER".
+3. Walk 30 m to 50 m away, and keep the bag in sight. Set the number to 92. Make sure that the watch shows "Phone: near".
+4. Tap "Mark OTHER", stay for 1 minute, and tap "Mark OTHER" again.
+5. Get the bag, and set the number to 1. Do not stop the run.
+
+This check shows if the position comes from the watch or from the phone. Play the round in each case.
 
 During the round:
 
@@ -86,7 +69,7 @@ During the round:
 
 After the last basket, hold "Hold to STOP".
 
-## 5. True error (approximately 15 minutes, on the course)
+## 4. True error (approximately 15 minutes, on the course)
 
 Two marks at one point show only how well the position repeats. A tape measure shows the true error of a distance.
 
@@ -97,12 +80,12 @@ Two marks at one point show only how well the position repeats. A tape measure s
 
 You can do this in the same run as the round, or in a separate "GPS 1 s" run.
 
-## 6. Battery comparison
+## 5. Battery comparison
 
 1. Necessary: on another day or later on the same day, record "No GPS" for the same time as the round. Wear the watch, with Wi-Fi debugging off.
 2. Optional: play a second round with "GPS 5 s".
 
-## 7. Copy the data
+## 6. Copy the data
 
 Connect the watch again as in step 1 (pairing is not necessary again), then run:
 
