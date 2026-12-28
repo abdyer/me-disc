@@ -77,7 +77,7 @@ The act of replacing all data in the app with the data from an export file. An i
 _Avoid_: Sync, merge
 
 **Safety copy**:
-The one copy of the old data that the app keeps on the phone before an import replaces it.
+The one copy of the replaced data that the app keeps on the phone after an import. If the player goes back to it, it exchanges places with the current data.
 _Avoid_: Backup
 
 **Action**:
@@ -123,3 +123,15 @@ _Avoid_: Throw length
 **Ended hole**:
 A hole on which the last throw is in the basket. Only an ended hole has a score in the average and best score.
 _Avoid_: Complete hole, finished hole
+
+**Plain drawing**:
+The picture of a hole that the app draws from the saved positions, without a map. It is the only place where the player can move a lie.
+_Avoid_: Offline map, sketch
+
+**Correction**:
+A change that the player makes on the phone to a saved throw, or to the order of the throws, during or after a round.
+_Avoid_: Edit, fix
+
+**First hole**:
+The hole on which the player starts the round. The other holes continue in the order of the course, and hole 1 comes after the last hole.
+_Avoid_: Starting hole, shotgun start

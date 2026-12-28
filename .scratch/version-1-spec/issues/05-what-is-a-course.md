@@ -46,7 +46,7 @@ A position can be absent. The hole is then playable, and the score is correct.
 
 ### A new course and the first round
 
-- The player enters the name of the course and the number of holes. The app makes the hole names 1, 2, 3 and so on. All other data can come later.
+- The player enters the name of the course and the number of holes. The app makes the hole names 1, 2, 3 and so on. All other data can come later. [Ticket 12](12-phone-screens.md) added the number of tees on each hole, from one to three. It also lets the player change the tee of a past hole.
 - The player can rename, add or remove a hole later. If a removed hole has old rounds, the app hides it from new rounds, and the old rounds keep it.
 - If the tee has no position, the app shows "Mark the tee" before the first throw.
 - If the basket has no position, the app shows "Mark the basket" after the hole ends.

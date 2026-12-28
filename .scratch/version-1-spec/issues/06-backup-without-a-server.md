@@ -65,7 +65,7 @@ The app needs a custom `BackupAgent` with `android:fullBackupOnly="true"` to get
 
 - The import replaces all data. It does not merge.
 - Before the import, the app shows the number of rounds in the file and on the phone, and warns about rounds that are not in the file. The user must confirm.
-- The app first saves the old data as one safety copy on the phone. The user can go back to it.
+- The app first saves the old data as one safety copy on the phone. The user can go back to it. [Ticket 12](12-phone-screens.md) made this an exchange: the current data becomes the new safety copy.
 - Import is not available during a round.
 
 **Different versions:**

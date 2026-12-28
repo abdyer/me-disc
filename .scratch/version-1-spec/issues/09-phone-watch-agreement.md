@@ -55,7 +55,12 @@ The app does not add the two versions together, because it cannot know if both d
 
 ### Undo
 
-13. Undo reverses the newest action of the hole that the device shows, from either device. During a lost connection, a device cannot reverse an action that it did not receive. Two Undo taps for the same action reverse it one time.
+13. Undo reverses the newest action of the hole that the device shows, from either device. During a lost connection, a device cannot reverse an action that it did not receive. Two Undo taps for the same action reverse it one time. Undo also reverses a correction on the phone, from either device.
+
+### Additions from ticket 12
+
+- Each device sends the hole that it shows. [Ticket 12](12-phone-screens.md) gives the rules for the hole on each device.
+- If the player deletes a round, rule 17 applies to the waiting actions of that round.
 
 ### Tees and baskets
 

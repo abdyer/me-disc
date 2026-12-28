@@ -148,7 +148,7 @@ The answers to questions and the loss of the phone connection give no vibration.
 
 - **Ticket 09:** its list of actions does not contain the answers to the fairway and putt questions. The watch must also save, number and send them. Undo ignores them.
 - **Ticket 12:** the phone must use the same names for the controls, the same penalty steps and the same conflict question.
-- **Still open:** which hole each device shows when the connection returns, if the player moved to a different hole on only one device.
+- **Hole on each device:** [Ticket 12](12-phone-screens.md) decided which hole each device shows when the connection returns.
 
 ### Sources
 
