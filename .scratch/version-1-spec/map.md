@@ -22,7 +22,7 @@ The user made these decisions before the tickets existed. Do not ask about them 
 - **GPS throws.** The player marks each lie with one tap. The app calculates the throw distance, the distance to the basket, and circle 1 or circle 2. The player taps only for facts that GPS cannot find.
 - **The hole score is always correct.** The player can correct it with + or −. A throw without a position is an unplaced throw, and the hole stays valid.
 - **The player confirms the putt distance.** The app suggests a distance range, and the player can change it.
-- **Course data comes from on-course marks.** The player records the tee and the basket on the course, and enters the par. The data model must permit an import later. A round on a course with no data must operate.
+- **Course data comes from on-course marks.** The player records the tee and the basket on the course, and enters the par. The data model must permit a course import later. A round on a course with no data must operate.
 - **One player for each round.** There is no group scorecard, server or user account.
 - **The phone controls the round.** The player starts and finishes the round on the phone. The watch is a remote for marks and scores. The phone holds the only official copy of the round.
 - **A mark uses the position of the device that the player taps.** After a lost connection, the watch sends its saved marks and score changes.
@@ -40,14 +40,16 @@ The user made these decisions before the tickets existed. Do not ask about them 
 
 ## Decisions so far
 
-- [Does OpenStreetMap have the tees and baskets of your courses?](issues/01-openstreetmap-course-data.md) — No. OpenStreetMap has 1 of 18 holes for West Fork, the course that the user named. Version 1 has no import and uses on-course marks only.
+- [Does OpenStreetMap have the tees and baskets of your courses?](issues/01-openstreetmap-course-data.md) — No. OpenStreetMap has 1 of 18 holes for West Fork, the course that the user named. Version 1 has no course import and uses on-course marks only.
 - [How does the watch use its own GPS while it is connected to the phone?](issues/02-watch-own-gps.md) — The watch uses the platform `LocationManager` with `GPS_PROVIDER`, and accepts a position only while its own GPS chip is in use. The fused location provider is rejected, because it can use the position of the phone. Only the test in ticket 08 can prove the method.
 - [What can the Google hole map show with a weak network, and what do the terms permit?](issues/03-google-map-limits.md) — With a network, the phone shows the throws on the Google satellite map. Without one, it shows a plain drawing from the saved positions. The player corrects positions only on the plain drawing, because the terms are not clear about a point that the player moves on the Google map.
 - [What are the rules of a throw?](issues/04-rules-of-a-throw.md) — A mark means "my disc stopped here" and completes a throw. "In the basket" adds the last throw and ends the hole. A penalty adds a throw and one penalty stroke, and its reason decides the next lie. The app always calculates the hole score from the throws.
 - [What is a course?](issues/05-what-is-a-course.md) — A course is an ordered list of holes with text names. Each hole has named tees, each with its own par, and one current basket. The player marks tees and baskets during play. Old rounds keep their positions and par, unless the player corrects a bad mark. There are no layouts.
+- [How do you back up your rounds without a server?](issues/06-backup-without-a-server.md) — Android automatic backup runs about once a day, and the player also makes a JSON export file through the share menu. An import replaces all data after a warning and a safety copy. Both restore methods must pass a test on the Pixel 8 before the first real round.
 
 ## Not yet specified
 
+- The real size limit of the automatic backup (the Android pages say 25 MB or 2 MB), and if it restores onto a different phone.
 - How large a GPS error the app accepts as a good position, and what the watch shows when the error is larger. Ticket 08 can measure the error.
 - What the player does if a system update changes the source of the watch position.
 - How the app moves to the next hole. Ticket 04 decided only the question that the app asks when the end tap is absent.
@@ -63,7 +65,7 @@ These items are for later versions:
 - Hole map on the watch. The distance is the most necessary fact, and a map on a small screen is much more work.
 - Lock-screen rangefinder. The watch already shows the distance.
 - Round ratings and player ratings, and statistics filters. They have little value until there are many rounds.
-- Import of UDisc scorecards. The CSV file possibly has no throw data.
+- Scorecard import from UDisc. The CSV file possibly has no throw data.
 - Tracking of each disc.
 - Group scorecards, and a round on the watch without the phone.
 

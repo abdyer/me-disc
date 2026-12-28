@@ -63,3 +63,19 @@ _Avoid_: New hole, empty hole
 **Landing zone**:
 The type of area where a throw stops: fairway, off fairway, circle 1, circle 2, out of bounds, or basket.
 _Avoid_: Result, area
+
+**Automatic backup**:
+The copy of all rounds and courses that Android makes with no work from the player. Only the newest copy exists, and the player cannot open it.
+_Avoid_: Sync, cloud save
+
+**Export file**:
+A file with all rounds and courses that the player makes and keeps outside the app.
+_Avoid_: Backup file, dump
+
+**Import**:
+The act of replacing all data in the app with the data from an export file. An import does not merge.
+_Avoid_: Sync, merge
+
+**Safety copy**:
+The one copy of the old data that the app keeps on the phone before an import replaces it.
+_Avoid_: Backup

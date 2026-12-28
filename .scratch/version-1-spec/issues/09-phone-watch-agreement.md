@@ -17,3 +17,4 @@ What are the rules that keep the round correct when the watch and the phone lose
 - How do the devices prevent the same mark from being added two times?
 - From [ticket 04](04-rules-of-a-throw.md): the watch sends all actions in order: marks, penalties, +, −, Undo and end taps. Undo is on both devices, so decide which device can reverse which action. A throw can get its position up to 10 seconds after it counts.
 - From [ticket 05](05-what-is-a-course.md): can the player mark a tee or a basket on the watch, or only on the phone? If the watch can do it, it must also send those marks after a lost connection.
+- From [ticket 06](06-backup-without-a-server.md): what does the watch do with marks that it did not send, if an import or a restore replaced the round on the phone?
