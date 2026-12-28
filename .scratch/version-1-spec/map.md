@@ -44,6 +44,7 @@ The user made these decisions before the tickets existed. Do not ask about them 
 - [How does the watch use its own GPS while it is connected to the phone?](issues/02-watch-own-gps.md) — The watch uses the platform `LocationManager` with `GPS_PROVIDER`, and accepts a position only while its own GPS chip is in use. The fused location provider is rejected, because it can use the position of the phone. Only the test in ticket 08 can prove the method.
 - [What can the Google hole map show with a weak network, and what do the terms permit?](issues/03-google-map-limits.md) — With a network, the phone shows the throws on the Google satellite map. Without one, it shows a plain drawing from the saved positions. The player corrects positions only on the plain drawing, because the terms are not clear about a point that the player moves on the Google map.
 - [What are the rules of a throw?](issues/04-rules-of-a-throw.md) — A mark means "my disc stopped here" and completes a throw. "In the basket" adds the last throw and ends the hole. A penalty adds a throw and one penalty stroke, and its reason decides the next lie. The app always calculates the hole score from the throws.
+- [What is a course?](issues/05-what-is-a-course.md) — A course is an ordered list of holes with text names. Each hole has named tees, each with its own par, and one current basket. The player marks tees and baskets during play. Old rounds keep their positions and par, unless the player corrects a bad mark. There are no layouts.
 
 ## Not yet specified
 

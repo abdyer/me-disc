@@ -4,7 +4,7 @@ Part of: [Map: me-disc version 1 spec](../map.md)
 Label: wayfinder:prototype
 Type: prototype
 Status: open
-Blocked by: 04
+Blocked by: 04, 09
 
 ## Question
 
@@ -16,3 +16,4 @@ How does the player mark a lie, correct the score, confirm a putt and read the d
 - Decide the use of the crown, the vibration and the always-on display.
 - From [ticket 02](02-watch-own-gps.md): the phone cannot start the watch GPS by itself. Include the one tap that starts the GPS for a round, a "GPS ready" status, and a warning if Battery Saver stops the GPS.
 - From [ticket 04](04-rules-of-a-throw.md): include Mark, In the basket, Penalty (five reasons, and "Here" or "Previous lie" for three of them), +, − and Undo. The player can ignore the fairway and putt range questions. The watch vibrates when a throw becomes unplaced.
+- From [ticket 05](05-what-is-a-course.md): if ticket 09 permits a mark of a tee or a basket on the watch, include the prompts for it.

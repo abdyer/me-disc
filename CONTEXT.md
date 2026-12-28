@@ -4,6 +4,26 @@ me-disc is a personal app that records disc golf rounds on a phone and a watch. 
 
 ## Language
 
+**Course**:
+A named place with holes in a fixed order.
+_Avoid_: Layout, track
+
+**Hole**:
+One part of a course, with one or more tees and one basket. Its name is text, such as "7" or "15b".
+_Avoid_: Basket (when you mean the full hole)
+
+**Tee**:
+The place where the player makes the first throw of a hole. A hole can have more than one tee. Each tee has a name and its own par.
+_Avoid_: Tee box, pad
+
+**Basket**:
+The target of a hole. A hole has one current basket position, and old rounds keep the position that they used.
+_Avoid_: Pin, target, goal
+
+**Par**:
+The expected hole score from one tee. Old rounds keep the par that they used.
+_Avoid_: Hole par
+
 **Throw**:
 One release of a disc by a player on a hole. A throw starts at a lie and has a result.
 _Avoid_: Shot, drive (a drive is only one type of throw)
@@ -13,7 +33,7 @@ The position from which the player makes the next throw. The tee is the first li
 _Avoid_: Spot, landing point
 
 **Mark**:
-The act of saving the place where the disc stopped as the next lie. A mark completes a throw, and its position is that of the device that the player taps.
+The act of saving the current position as a lie, a tee or a basket. The position is that of the device that the player taps. A mark of a lie means that the disc stopped there, and only this mark completes a throw.
 _Avoid_: Drop pin, check in
 
 **Unplaced throw**:
@@ -37,7 +57,7 @@ The number of throws on a hole plus the penalty strokes. It is always correct, e
 _Avoid_: Strokes (when you mean the total)
 
 **Unmapped hole**:
-A hole that has no saved tee position or no saved basket position. A player can play it and score it, but it has no distances to the basket.
+A hole with no saved position for its basket or for the tee that the player uses. The player can play it and score it, but a distance is absent if one of its two positions is absent.
 _Avoid_: New hole, empty hole
 
 **Landing zone**:
