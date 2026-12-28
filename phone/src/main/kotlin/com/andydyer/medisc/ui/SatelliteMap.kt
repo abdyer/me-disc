@@ -114,11 +114,11 @@ fun SatelliteMap(facts: HoleFacts, me: Me?, controls: MapControls, insets: Inset
                     width = 7f,
                 )
             }
-            facts.teePosition?.let { Point(it.toLatLng(), "T", GolfColors.pictureInk, Color.White) }
+            facts.teePosition?.let { Point(it.toLatLng(), "T", GolfColors.teeMark, Color.White) }
             facts.basketPosition?.let { Point(it.toLatLng(), "+", GolfColors.basket, GolfColors.onBasket) }
             facts.throws.forEachIndexed { index, thrown ->
                 val lie = thrown.lie ?: return@forEachIndexed
-                val color = if (thrown.penalty == null) GolfColors.throwLine else GolfColors.penaltyLine
+                val color = if (thrown.penalty == null) GolfColors.throwMark else GolfColors.penaltyMark
                 Point(lie.toLatLng(), "${thrown.number}", color, Color.White) { onThrow(index) }
             }
             me?.let { Point(it.point.toLatLng(), "", GolfColors.me, Color.White) }

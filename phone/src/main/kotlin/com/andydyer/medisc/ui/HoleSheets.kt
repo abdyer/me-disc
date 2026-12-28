@@ -282,11 +282,15 @@ private fun ThrowList(ui: Ui, hole: HoleView, onSheet: (HoleSheet?) -> Unit) = S
 private fun Number(thrown: ThrowFacts) {
     val color = when {
         thrown.inBasket -> GolfColors.basket
-        thrown.penalty != null -> GolfColors.penaltyLine
+        thrown.penalty != null -> GolfColors.penaltyMark
         thrown.unplaced -> MaterialTheme.colorScheme.secondary
-        else -> GolfColors.throwLine
+        else -> GolfColors.throwMark
     }
-    val ink = if (thrown.inBasket) GolfColors.onBasket else Color.White
+    val ink = when {
+        thrown.inBasket -> GolfColors.onBasket
+        thrown.penalty == null && thrown.unplaced -> MaterialTheme.colorScheme.onSecondary
+        else -> Color.White
+    }
     Surface(Modifier.size(32.dp), CircleShape, color, ink) {
         Box(contentAlignment = Alignment.Center) { Text("${thrown.number}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
     }

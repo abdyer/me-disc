@@ -242,7 +242,7 @@ private fun DistanceCard(hole: HoleView) = Card {
     Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
         val distance = hole.distance
         val text = distance?.let { (if (it.approximate) "≈" else "") + "${metersToFeet(it.meters)} ft" } ?: "–"
-        val color = if (distance?.approximate == true) GolfColors.approximate else MaterialTheme.colorScheme.onSurface
+        val color = if (distance?.approximate == true) golfColors.approximate else MaterialTheme.colorScheme.onSurface
         Text(text, style = MaterialTheme.typography.displaySmall, color = color)
         val note = when {
             hole.facts.basketPosition == null -> "no basket position"

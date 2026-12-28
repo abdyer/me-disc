@@ -113,7 +113,7 @@ class GpsService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_gps)
-            .setContentTitle("me-disc")
+            .setContentTitle("MeDisc")
             .setContentText("The round continues")
             .setContentIntent(open)
             .setOngoing(true)

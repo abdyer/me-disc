@@ -40,7 +40,7 @@ fun HomeScreen(ui: Ui, view: PhoneView) {
         EmptyHome(ui, view, files)
         return
     }
-    Page("me-disc", onBack = null) {
+    Page("MeDisc", onBack = null) {
         WatchMessages(ui, view)
         val live = view.live
         if (live != null) {
@@ -77,7 +77,7 @@ fun HomeScreen(ui: Ui, view: PhoneView) {
 
 @Composable
 private fun EmptyHome(ui: Ui, view: PhoneView, files: Files) {
-    Page("me-disc", onBack = null) {
+    Page("MeDisc", onBack = null) {
         WatchMessages(ui, view)
         Text("There are no courses and no rounds.")
         Tap("Add a course", { ui.open(Screen.NewCourse) }, Modifier.wide(), Look.PRIMARY, height = 64.dp)

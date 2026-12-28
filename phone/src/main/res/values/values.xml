@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">me-disc</string>
+    <string name="app_name">MeDisc</string>
     <color name="icon_background">#1F6B2E</color>
     <style name="Theme.MeDisc" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>

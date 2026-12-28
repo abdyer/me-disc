@@ -209,14 +209,14 @@ fun Small(text: String, modifier: Modifier = Modifier) =
 
 @Composable
 fun SignText(text: String, modifier: Modifier = Modifier) =
-    Surface(modifier, MaterialTheme.shapes.small, GolfColors.sign, GolfColors.onSign) {
+    Surface(modifier, MaterialTheme.shapes.small, golfColors.sign, golfColors.onSign) {
         Text(text, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     }
 
 /** A message with its buttons, on the first screen. */
 @Composable
 fun Message(text: String, buttons: @Composable RowScope.() -> Unit) =
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(GolfColors.sign, GolfColors.onSign)) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(golfColors.sign, golfColors.onSign)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(text)
             Line(buttons)

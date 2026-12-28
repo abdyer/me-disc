@@ -122,7 +122,7 @@ class Files(
             ImportCheck.UpdateTheAppFirst ->
                 Notice("Update the app first", "A newer app version made this file. Nothing changed on the phone.", close)
             ImportCheck.NotAnExport ->
-                Notice("The app cannot read this file", "It is not an export file of me-disc, or it is damaged. Nothing changed on the phone.", close)
+                Notice("The app cannot read this file", "It is not an export file of MeDisc, or it is damaged. Nothing changed on the phone.", close)
             ImportCheck.NotDuringARound ->
                 Notice("Finish the round first", "You cannot replace the data during a round.", close)
         }
@@ -179,7 +179,7 @@ fun SettingsScreen(ui: Ui, view: PhoneView) {
         }
         Panel("About") {
             val context = LocalContext.current
-            Text("me-disc, version ${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
+            Text("MeDisc, version ${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
             Small(
                 "The satellite map uses Google Maps. When you use it, the Google Maps/Google Earth Additional Terms of Service " +
                     "(maps.google.com/help/terms_maps) and the Google Privacy Policy (policies.google.com/privacy) apply.",

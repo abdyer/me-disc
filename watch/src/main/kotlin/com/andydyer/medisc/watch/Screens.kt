@@ -77,7 +77,7 @@ fun BatterySaverScreen(onSettings: () -> Unit, onWithoutGps: () -> Unit) = DialS
 fun AlwaysOnScreen(view: WatchView) = DialScreen {
     val hole = view.hole
     if (hole == null) {
-        Say("me-disc", 0.45f, type.titleMedium, colors.onSurfaceVariant)
+        Say("MeDisc", 0.45f, type.titleMedium, colors.onSurfaceVariant)
         return@DialScreen
     }
     Say(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), 0.12f, type.bodyMedium, colors.onSurfaceVariant)

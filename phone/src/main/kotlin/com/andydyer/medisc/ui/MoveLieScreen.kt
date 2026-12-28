@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -45,6 +44,7 @@ fun MoveLieScreen(ui: Ui, view: PhoneView, screen: Screen.MoveLie) {
     val axes = remember { HoleAxes(hole.facts, me) }
     val camera = remember { CameraState() }
     val density = LocalDensity.current
+    val crossColor = MaterialTheme.colorScheme.onSurface
     val window = LocalConfiguration.current
     if (camera.moved == null) {
         val start = old ?: startPoint(hole.facts, index, me, axes)
@@ -63,7 +63,7 @@ fun MoveLieScreen(ui: Ui, view: PhoneView, screen: Screen.MoveLie) {
         Canvas(Modifier.align(Alignment.Center).size(64.dp)) {
             val middle = Offset(size.width / 2, size.height / 2)
             for (direction in listOf(Offset(1f, 0f), Offset(-1f, 0f), Offset(0f, 1f), Offset(0f, -1f))) {
-                drawLine(Color.Black, middle + direction * 15.dp.toPx(), middle + direction * 32.dp.toPx(), 3.dp.toPx())
+                drawLine(crossColor, middle + direction * 15.dp.toPx(), middle + direction * 32.dp.toPx(), 3.dp.toPx())
             }
         }
         Panel(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(10.dp)) {

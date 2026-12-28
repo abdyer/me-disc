@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window before the first screen. The color is the background of the dark theme in Theme.kt. -->
+    <style name="Theme.MeDisc" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#11140F</item>
+    </style>
+</resources>

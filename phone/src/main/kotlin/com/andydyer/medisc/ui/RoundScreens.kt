@@ -73,9 +73,9 @@ fun ScoreCell(state: RoundState, record: HoleRecord, modifier: Modifier, selecte
     val color = when {
         selected -> MaterialTheme.colorScheme.tertiary
         !play.ended -> MaterialTheme.colorScheme.surfaceContainerHighest
-        difference < 0 -> GolfColors.belowPar
-        difference > 1 -> GolfColors.farAbovePar
-        difference > 0 -> GolfColors.abovePar
+        difference < 0 -> golfColors.belowPar
+        difference > 1 -> golfColors.farAbovePar
+        difference > 0 -> golfColors.abovePar
         else -> MaterialTheme.colorScheme.surfaceContainerLowest
     }
     val ink = if (selected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
