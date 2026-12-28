@@ -48,9 +48,11 @@ The user made these decisions before the tickets existed. Do not ask about them 
 - [How do you back up your rounds without a server?](issues/06-backup-without-a-server.md) — Android automatic backup runs about once a day, and the player also makes a JSON export file through the share menu. An import replaces all data after a warning and a safety copy. Both restore methods must pass a test on the Pixel 8 before the first real round.
 - [Which tools do we build with, and how do you install and test the app?](issues/07-build-tools-and-install.md) — Native Kotlin with Compose and Room 3, in three parts: `phone`, `watch` and `shared`. Both devices need API 37. One command on the Mac installs both apps with adb, without Google Play. The Android debug key signs all builds, with a copy in 1Password. Automatic tests run only on the Mac and on emulators, with recorded GPS data.
 - [How do the phone and the watch agree after a lost connection?](issues/09-phone-watch-agreement.md) — The watch saves and numbers each action, and the phone applies each one time, in order, also after the round is finished. If both devices changed the same hole and the scores are different, the app asks the player which version is correct. If the scores are the same, it uses the watch version.
+- [What is the exact definition of each statistic?](issues/10-statistic-definitions.md) — Version 1 shows the average and best score of each hole, fairway hits, putts made for three ranges (0–11, 11–33 and 33–66 ft), and the average and longest tee throw. All come from the saved throws. A throw with a penalty has no throw distance. An ended hole counts, also in an unfinished round. The app shows feet only.
 
 ## Not yet specified
 
+- If the suggested putt range of 0–11 ft is useful, because 11 ft (3.4 m) can be less than the GPS error. The result of ticket 08 can show it.
 - What occurs if the phone app and the watch app have different versions, because the two apps install one after the other.
 - How long the Pixel 8 and the Pixel Watch 3 need to connect again, and if the "no phone" sign is reliable. Only a test on the two devices can show it.
 - If the selected library versions operate together. The first build shows it, and ticket 07 permits the newest versions that do.
@@ -58,7 +60,7 @@ The user made these decisions before the tickets existed. Do not ask about them 
 - How large a GPS error the app accepts as a good position, and what the watch shows when the error is larger. Ticket 08 can measure the error.
 - What the player does if a system update changes the source of the watch position.
 - How the app moves to the next hole. Ticket 04 decided only the question that the app asks when the end tap is absent. Also, which hole each device shows when the connection returns, if the player moved to a different hole on only one device.
-- Rounds that are not standard: a start on a different hole, skipped holes, or an unfinished round.
+- Rounds that are not standard: how the player starts on a different hole, skips a hole, or finishes a round early. Ticket 10 decided only how the statistics count an unfinished round.
 - What occurs if the phone stops the app during a round.
 - What the Google map shows on the Pixel 8 without a network, and if the satellite image is sharp enough for a hole. A test needs an API key, so the user must first make a Google Cloud project with billing.
 - Use in rain, in cold weather or with gloves.

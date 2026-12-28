@@ -94,7 +94,7 @@ During or after a round, the player can correct all facts of a throw: move a lie
 - The next lie: a saved position with its GPS error, the previous lie, or not known. The start of a throw is the next lie of the throw before it, or the tee.
 - The landing zone, or "not known".
 - The penalty: none, or one penalty stroke with its reason.
-- For a putt: the distance range, and if the player confirmed it.
+- For a putt: the distance range, and if the player confirmed it. The range can also be "Not a putt". [Ticket 10](10-statistic-definitions.md) added this value and set the limits of the ranges.
 
 Only a throw with a next lie that is not known is an unplaced throw. A Lost or Re-throw penalty is not an unplaced throw, because its next lie is the previous lie.
 

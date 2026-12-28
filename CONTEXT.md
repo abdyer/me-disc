@@ -49,7 +49,7 @@ A throw again from the previous lie, because the player abandons the last throw.
 _Avoid_: Mulligan, do-over
 
 **Putt**:
-A throw from a lie in circle 1 or circle 2.
+A throw from a lie in circle 1 or circle 2, but not from the tee. If the player selects a putt range or "Not a putt", that choice decides.
 _Avoid_: Tap-in
 
 **Hole score**:
@@ -95,3 +95,31 @@ _Avoid_: Copy, state
 **Conflict**:
 The condition in which the watch and the phone each changed the same hole before they received the change from the other device.
 _Avoid_: Sync error, merge
+
+**Circle 1**:
+The area 10 m (33 ft) or less from the basket.
+_Avoid_: Putting circle, green
+
+**Circle 2**:
+The area more than 10 m and up to 20 m (66 ft) from the basket.
+_Avoid_: Outer circle
+
+**Tee throw**:
+The first throw of a hole. A second throw from the tee, after a lost disc or a re-throw, is not a tee throw.
+_Avoid_: Drive
+
+**Fairway hit**:
+A tee throw that stops on the fairway, in circle 1, in circle 2 or in the basket, without a penalty.
+_Avoid_: Good drive
+
+**Putt range**:
+The distance group of a putt: 0–11 ft, 11–33 ft or 33–66 ft. The player can confirm it, change it, or select "Not a putt".
+_Avoid_: Putt distance (when you mean the group)
+
+**Throw distance**:
+The distance from the lie where a throw starts to the place where the disc stopped. A throw with a penalty has none.
+_Avoid_: Throw length
+
+**Ended hole**:
+A hole on which the last throw is in the basket. Only an ended hole has a score in the average and best score.
+_Avoid_: Complete hole, finished hole
