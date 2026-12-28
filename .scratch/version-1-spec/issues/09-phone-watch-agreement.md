@@ -62,6 +62,13 @@ The app does not add the two versions together, because it cannot know if both d
 - Each device sends the hole that it shows. [Ticket 12](12-phone-screens.md) gives the rules for the hole on each device.
 - If the player deletes a round, rule 17 applies to the waiting actions of that round.
 
+### Additions after the tickets
+
+The user confirmed these two decisions on 2026-12-27.
+
+- **Different app versions:** if the phone app and the watch app have different versions, the phone shows "Update both apps", and the watch cannot join a new round. The watch keeps the marks that it did not send, and sends them after the update.
+- **Undo of a second mark:** Undo also reverses a second mark of a tee or a basket ("It moved" or "Correct the position"), the same as each other change.
+
 ### Tees and baskets
 
 14. The watch can do the first mark of a tee or a basket, and sends it as all other actions. A second mark ("It moved" or "Correct the position") is only on the phone.

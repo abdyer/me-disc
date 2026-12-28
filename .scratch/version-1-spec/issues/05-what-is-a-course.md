@@ -63,6 +63,8 @@ The app asks for the cause. It never calculates an average of the marks.
 
 If a basket goes back to an earlier position, the player marks it again and taps "It moved".
 
+Undo reverses a second mark, the same as each other change. The user confirmed this in [ticket 09](09-phone-watch-agreement.md).
+
 ### Average and best score
 
 The app compares all rounds from the same tee of the hole, with all basket positions. When the basket moves, the average continues. Ticket 10 decides how an unfinished round changes the statistics.

@@ -180,6 +180,7 @@ The same screens operate during and after a round.
 | "The watch has 3 throws for a round that is not in the app", after an import | "Delete" or "Later" |
 | "The watch possibly has marks that it did not send", when the player finishes without a connection | "Finish the round" or "Continue to play" |
 | "Both devices marked the tee of hole 4. The app uses the position of the phone." | None |
+| "Update both apps", if the phone app and the watch app have different versions. [Ticket 09](09-phone-watch-agreement.md) added this message. | None |
 
 After "Later" for a conflict, the hole has a "check" sign and uses the watch version. A tap on the sign opens the question. The question shows again when the player finishes the round. The player can select "Later" there also, and the finished round keeps the sign.
 
@@ -199,5 +200,5 @@ The names of the controls, the penalty steps, the conflict question, the tap to 
 - The prototype ran only in a browser on a computer. No test on the Pixel 8 was done, thus the touch control of the cross, and the use in sun, in rain or with gloves are not known.
 - The satellite map, the share menu, the file picker and the return after a stop of the app are only placeholders.
 - "Replace all data" had an error when the user first tried it. The error was corrected and tested before the last group. The user confirmed the import design, but did not say that they tried it again.
-- In the prototype, Undo also reverses the mark of a tee or a basket, including "It moved" and "Correct the position". The user did not confirm this for a second mark. The builder can use it as the default.
+- In the prototype, Undo also reverses the mark of a tee or a basket, including "It moved" and "Correct the position". The user confirmed this later, in [ticket 09](09-phone-watch-agreement.md).
 - The limit between a good and a large GPS error comes from [ticket 08](08-course-test-gps-battery.md).
