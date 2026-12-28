@@ -40,6 +40,7 @@ The user made these decisions before the tickets existed. Do not ask about them 
 
 ## Decisions so far
 
+- [Does OpenStreetMap have the tees and baskets of your courses?](issues/01-openstreetmap-course-data.md) — No. OpenStreetMap has 1 of 18 holes for West Fork, the course that the user named. Version 1 has no import and uses on-course marks only.
 - [How does the watch use its own GPS while it is connected to the phone?](issues/02-watch-own-gps.md) — The watch uses the platform `LocationManager` with `GPS_PROVIDER`, and accepts a position only while its own GPS chip is in use. The fused location provider is rejected, because it can use the position of the phone. Only the test in ticket 08 can prove the method.
 
 ## Not yet specified
