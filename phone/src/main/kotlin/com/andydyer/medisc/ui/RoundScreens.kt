@@ -1,0 +1,149 @@
+package com.andydyer.medisc.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.andydyer.medisc.shared.label
+import com.andydyer.medisc.shared.HoleRecord
+import com.andydyer.medisc.shared.PUTT_RANGES
+import com.andydyer.medisc.shared.PhoneView
+import com.andydyer.medisc.shared.RoundState
+import com.andydyer.medisc.shared.ThrowStats
+import com.andydyer.medisc.shared.total
+import java.util.Locale
+
+@Composable
+fun SummaryScreen(ui: Ui, view: PhoneView, roundId: String) {
+    val state = view.data.state(roundId) ?: return
+    val total = state.total()
+    var delete by remember { mutableStateOf(false) }
+    Page(state.course.name, onBack = { ui.only(Screen.Home) }) {
+        Line {
+            Column(Modifier.weight(1f)) {
+                Text("${date(state.round.startedAtMs)} · Tee ${view.teeNames(state.round)}", color = Colors.dim)
+                if (total.endedHoles < total.holes) SignText("${total.endedHoles} of ${total.holes} holes")
+            }
+            Text("${total.score}", fontSize = 40.sp, fontWeight = FontWeight.Bold)
+            Text("(${total.overPar()})", fontSize = 20.sp)
+        }
+        state.round.holes.chunked(6).forEach { row ->
+            Line {
+                row.forEach { ScoreCell(state, it, Modifier.weight(1f)) { ui.open(Screen.PastHole(roundId, it.holeId)) } }
+                repeat(6 - row.size) { Column(Modifier.weight(1f)) {} }
+            }
+        }
+        if (state.round.holes.any { it.hasConflict }) Small("The holes with the word “check” have two scores.")
+        view.roundStats(roundId)?.let { StatsBoxes(it) }
+        Tap("Delete this round", { delete = true }, Modifier.wide(), Look.PENALTY)
+    }
+    if (delete) Sheet({ delete = false }) {
+        SheetTitle("Delete the round of ${date(state.round.startedAtMs)}?")
+        Text(
+            "${state.course.name}, ${total.score} (${total.overPar()}). The round and its throws also go away from the " +
+                "statistics. You cannot reverse this.",
+        )
+        Tap("Delete the round", { ui.only(Screen.Home); ui.run { deleteRound(roundId) } }, Modifier.wide(), Look.PENALTY, height = 60.dp)
+        Tap("Cancel", { delete = false }, Modifier.wide(), height = 56.dp)
+    }
+}
+
+/** The score of a hole. "…" means that the hole is not ended, and "–" means that it was not played. */
+fun HoleRecord.scoreText(): String = play.let { if (it.throws.isEmpty()) "–" else if (it.ended) "${it.score}" else "${it.score}…" }
+
+@Composable
+fun ScoreCell(state: RoundState, record: HoleRecord, modifier: Modifier, selected: Boolean = false, onClick: () -> Unit) {
+    val play = record.play
+    val difference = play.score - play.setup.par
+    val color = when {
+        selected -> Colors.blue
+        !play.ended -> Colors.plain
+        difference < 0 -> Colors.belowPar
+        difference > 1 -> Colors.farAbovePar
+        difference > 0 -> Colors.abovePar
+        else -> Color.White
+    }
+    Surface(onClick, modifier, shape = RoundedCornerShape(12.dp), color = color, contentColor = if (selected) Color.White else Colors.ink, shadowElevation = 1.dp) {
+        Column(Modifier.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(state.course.hole(record.holeId).name, fontSize = 12.sp, lineHeight = 15.sp)
+            Text(record.scoreText(), fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+            val note = if (record.hasConflict) "check" else "par ${play.setup.par}"
+            Text(note, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = if (record.hasConflict) FontWeight.Bold else null)
+        }
+    }
+}
+
+@Composable
+fun StatsBoxes(stats: ThrowStats) {
+    Panel("Tee throws") {
+        Fact("Fairway hits", stats.fairwayHits.text())
+        Fact("Average distance", feet(stats.averageTeeThrowM))
+        Fact("Longest", feet(stats.longestTeeThrowM))
+    }
+    Panel("Putts made") {
+        PUTT_RANGES.forEach { Fact(it.label, stats.putts.getValue(it).text()) }
+    }
+}
+
+fun average(value: Double): String = String.format(Locale.getDefault(), "%.1f", value)
+
+@Composable
+fun StatisticsScreen(ui: Ui, view: PhoneView) = Page("Statistics", ui::back) {
+    val rounds = view.data.finished
+    Small("${count(rounds.size, "finished round")} on all courses")
+    StatsBoxes(view.allStats)
+    if (view.data.courses.isEmpty()) return@Page
+    var courseId by rememberSaveable { mutableStateOf(view.lastCourse!!.id) }
+    val course = view.data.course(courseId)
+    val teeNames = course.holes.flatMap { hole -> hole.tees.map { it.name } }.distinct()
+    var chosenTee by rememberSaveable { mutableStateOf<String?>(null) }
+    val teeName = chosenTee?.takeIf { it in teeNames } ?: teeNames.first()
+    Label("Holes")
+    if (view.data.courses.size > 1) view.data.courses.chunked(2).forEach { row ->
+        Line {
+            row.forEach { Tap(it.name, { courseId = it.id }, Modifier.weight(1f), if (it.id == courseId) Look.SELECTED else Look.PLAIN) }
+        }
+    }
+    if (teeNames.size > 1) Line {
+        teeNames.forEach { Tap("Tee $it", { chosenTee = it }, Modifier.weight(1f), if (it == teeName) Look.SELECTED else Look.PLAIN) }
+    }
+    Panel(course.name) {
+        TableRow("Hole", "Par", "Average", "Best", "Rounds", bold = false)
+        course.holes.forEach { hole ->
+            val tee = hole.tees.firstOrNull { it.name == teeName } ?: return@forEach
+            val stats = view.holeStats(hole.id, tee.id)
+            if (hole.hidden && stats == null) return@forEach
+            TableRow(
+                hole.name, "${tee.par}", stats?.average?.let(::average) ?: "–",
+                stats?.best?.toString() ?: "–", "${stats?.rounds ?: 0}", bold = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableRow(vararg cells: String, bold: Boolean) = Line {
+    cells.forEachIndexed { index, cell ->
+        Text(
+            cell, Modifier.weight(1f),
+            textAlign = if (index == 0) TextAlign.Start else TextAlign.End,
+            fontWeight = if (bold && index in 2..3) FontWeight.Bold else null,
+            fontSize = if (bold) 16.sp else 13.sp,
+            color = if (bold) Colors.ink else Colors.dim,
+        )
+    }
+}

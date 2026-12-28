@@ -1,0 +1,196 @@
+package com.andydyer.medisc
+
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.andydyer.medisc.data.MeDiscDatabase
+import com.andydyer.medisc.data.RoomPhoneStore
+import com.andydyer.medisc.shared.Clock
+import com.andydyer.medisc.shared.Device
+import com.andydyer.medisc.shared.Export
+import com.andydyer.medisc.shared.GpsFix
+import com.andydyer.medisc.shared.ImportCheck
+import com.andydyer.medisc.shared.PenaltyReason
+import com.andydyer.medisc.shared.PhoneApp
+import com.andydyer.medisc.shared.PhoneLink
+import com.andydyer.medisc.shared.PhoneSync
+import com.andydyer.medisc.shared.ReadResult
+import com.andydyer.medisc.shared.RoundState
+import com.andydyer.medisc.shared.SiteKind
+import com.andydyer.medisc.shared.holeView
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/** Test place 2 of the spec: the saved data of the phone, on the Mac. */
+class SavedPhoneDataTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val clock = object : Clock {
+        var time = 1_800_000_000_000
+        override fun nowMs() = time
+        override fun dayOf(timeMs: Long) = timeMs / 86_400_000
+    }
+    private val noWatch = object : PhoneLink {
+        override fun publish(sync: PhoneSync) = Unit
+    }
+    private val open = mutableListOf<MeDiscDatabase>()
+    private var ids = 0
+
+    @After
+    fun close() = open.forEach { it.close() }
+
+    private fun openApp(name: String = "test.db"): PhoneApp {
+        val context = object : ContextWrapper(null) {
+            override fun getApplicationContext(): Context = this
+            override fun getDatabasePath(name: String) = File(folder.root, name)
+        }
+        val database = Room.databaseBuilder<MeDiscDatabase>(context, name)
+            .setDriver(BundledSQLiteDriver())
+            .build()
+        open += database
+        val store = RoomPhoneStore(database.dao(), File(folder.root, "$name-safety"))
+        return PhoneApp(1, store, noWatch, clock, { "${name.first()}${++ids}" }, {})
+    }
+
+    private fun restart(name: String = "test.db"): PhoneApp {
+        open.removeAt(open.lastIndex).close()
+        return openApp(name)
+    }
+
+    private fun PhoneApp.at(lat: Double) = onFix(GpsFix(lat, -97.0, 3.0, clock.time))
+
+    private fun PhoneApp.playRound(courseId: String, finish: Boolean = true) {
+        startRound(courseId, "A", view().data.course(courseId).holes[0].id)
+        at(38.0)
+        markFirst(SiteKind.TEE)
+        clock.time += 6000
+        at(38.0008)
+        mark()
+        answerFairway(view().hole!!.throws[0].id, true)
+        clock.time += 6000
+        penalty(PenaltyReason.OB, here = true)
+        inBasket()
+        undo()
+        inBasket()
+        at(38.001)
+        markFirst(SiteKind.BASKET)
+        nextHole()
+        plus()
+        if (finish) finishRound()
+        clock.time += 60_000
+    }
+
+    @Test
+    fun `a new start of the app has the same data`() {
+        var app = openApp()
+        val course = app.addCourse("West Fork", 3, 2)
+        app.addCourse("Riverside", 9, 1)
+        app.playRound(course)
+        app.playRound(course, finish = false)
+        app.renameCourse(course, "Not during a round")
+        val before = app.view()
+        app = restart()
+        assertEquals(before.data, app.view().data)
+        assertEquals(before.device, app.view().device)
+        assertEquals(listOf("West Fork", "Riverside"), app.view().data.courses.map { it.name })
+
+        app.undo()
+        app.finishRound()
+        app.deleteRound(before.data.rounds.first().id)
+        val after = app.view().data
+        assertEquals(after, restart().view().data)
+        assertEquals(1, after.rounds.size)
+    }
+
+    @Test
+    fun `an export file has all data for an empty app`() {
+        val app = openApp()
+        val course = app.addCourse("West Fork", 3, 2)
+        repeat(2) { app.playRound(course) }
+        val text = app.exportText()
+
+        var other = openApp("other.db")
+        val check = other.checkImport(text) as ImportCheck.Ready
+        assertTrue(check.phoneIsEmpty)
+        other.import(check.file)
+        assertEquals(app.view().data, other.view().data)
+        assertFalse(other.view().hasSafetyCopy)
+        other = restart("other.db")
+        assertEquals(app.view().data, other.view().data)
+        assertEquals(text, other.exportText())
+    }
+
+    @Test
+    fun `the safety copy is an exchange, also after a new start`() {
+        var app = openApp()
+        val course = app.addCourse("West Fork", 3, 2)
+        app.playRound(course)
+        val first = app.view().data
+        val file = app.checkImport(app.exportText()) as ImportCheck.Ready
+        app.playRound(course)
+        val second = app.view().data
+
+        app.import(file.file)
+        app = restart()
+        assertEquals(first, app.view().data)
+        assertTrue(app.view().hasSafetyCopy)
+        assertTrue(app.goBackToOldData())
+        app = restart()
+        assertEquals(second, app.view().data)
+        app.goBackToOldData()
+        assertEquals(first, app.view().data)
+        assertEquals(1, File(folder.root, "test.db-safety").listFiles()!!.size)
+    }
+
+    @Test
+    fun `a newer file changes nothing`() {
+        val app = openApp()
+        app.playRound(app.addCourse("West Fork", 3, 2))
+        val before = app.view().data
+        val newer = app.exportText().replace("\"formatVersion\":1", "\"formatVersion\":99")
+        assertEquals(ImportCheck.UpdateTheAppFirst, app.checkImport(newer))
+        assertEquals(before, restart().view().data)
+    }
+
+    /** Keep a file and a database of each released version in the test resources. */
+    @Test
+    fun `the app reads the files of version 1`() {
+        val text = javaClass.getResource("/export-v1.json")!!.readText()
+        val data = (Export.read(text) as ReadResult.Ok).file.data
+        assertVersion1(data.state(data.rounds[0].id)!!)
+
+        javaClass.getResourceAsStream("/database-v1.db")!!.use { input ->
+            File(folder.root, "old.db").outputStream().use(input::copyTo)
+        }
+        val fromDatabase = openApp("old.db").view().data
+        assertEquals(data, fromDatabase)
+    }
+
+    private fun assertVersion1(state: RoundState) {
+        assertEquals("West Fork", state.course.name)
+        val hole = state.holeView(state.round.holes[0].holeId, clock.time, Device.PHONE, live = false)
+        assertEquals(4, hole.score)
+        assertTrue(hole.ended)
+        assertEquals(PenaltyReason.OB, hole.throws[1].penalty)
+        assertEquals(true, hole.throws[0].fairwayHit)
+    }
+
+    /** To make the files of a new version: MEDISC_WRITE_FIXTURES=1 ./gradlew :phone:testDebugUnitTest */
+    @Test
+    fun `write the files of this version`() {
+        if (System.getenv("MEDISC_WRITE_FIXTURES") == null) return
+        val app = openApp("fixture.db")
+        app.playRound(app.addCourse("West Fork", 3, 2))
+        File("src/test/resources/export-v${Export.VERSION}.json").writeText(app.exportText())
+        open.removeAt(open.lastIndex).close()
+        File(folder.root, "fixture.db").copyTo(File("src/test/resources/database-v${Export.VERSION}.db"), overwrite = true)
+    }
+}

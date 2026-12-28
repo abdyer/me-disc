@@ -1,0 +1,106 @@
+package com.andydyer.medisc.shared
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class Device {
+    @SerialName("phone") PHONE,
+    @SerialName("watch") WATCH,
+}
+
+@Serializable
+enum class Source {
+    @SerialName("marked") MARKED,
+
+    /** Only for a lie. */
+    @SerialName("moved") MOVED_BY_HAND,
+
+    /** Version 1 does not use this value. */
+    @SerialName("imported") IMPORTED,
+}
+
+@Serializable
+data class Position(
+    val id: String,
+    val lat: Double,
+    val lng: Double,
+    val source: Source,
+    val device: Device,
+    val accuracyM: Double? = null,
+    val timeMs: Long,
+)
+
+@Serializable
+data class Course(val id: String, val name: String, val holes: List<Hole>) {
+    val visibleHoles get() = holes.filter { !it.hidden }
+
+    fun hole(id: String): Hole = holes.first { it.id == id }
+
+    fun withHole(holeId: String, change: (Hole) -> Hole) =
+        copy(holes = holes.map { if (it.id == holeId) change(it) else it })
+}
+
+@Serializable
+data class Hole(
+    val id: String,
+    val name: String,
+    val tees: List<Tee>,
+    val basket: Site = Site(),
+    val hidden: Boolean = false,
+) {
+    /** The tee of the round. If this hole has no tee with that name, the first tee. */
+    fun teeNamed(name: String): Tee = tees.firstOrNull { it.name == name } ?: tees.first()
+
+    fun tee(id: String): Tee = tees.first { it.id == id }
+
+    fun withTee(teeId: String, change: (Tee) -> Tee) =
+        copy(tees = tees.map { if (it.id == teeId) change(it) else it })
+}
+
+@Serializable
+data class Tee(val id: String, val name: String, val par: Int, val site: Site = Site())
+
+@Serializable
+enum class SiteKind {
+    @SerialName("tee") TEE,
+    @SerialName("basket") BASKET,
+}
+
+/**
+ * All positions of one tee or one basket.
+ *
+ * A round saves the ID of the position that it used. Thus "Correct the position" changes all
+ * rounds that used the position, and "It moved" changes no old round. A round with no ID used the
+ * site before the first mark. It then uses the first position.
+ */
+@Serializable
+data class Site(
+    val positions: List<Position> = emptyList(),
+    val currentId: String? = null,
+    /** The positions that Undo removed, and the position that each round must use instead. */
+    val removed: Map<String, String?> = emptyMap(),
+) {
+    val current: Position? get() = currentId?.let(::find)
+
+    fun usedBy(id: String?): Position? = if (id == null) positions.firstOrNull() else find(id)
+
+    private fun find(id: String): Position? =
+        positions.firstOrNull { it.id == id } ?: if (id in removed) usedBy(removed[id]) else null
+
+    fun add(position: Position) = copy(positions = positions + position, currentId = position.id)
+
+    fun replace(position: Position) =
+        copy(positions = positions.map { if (it.id == position.id) position else it })
+
+    fun remove(id: String): Site {
+        val index = positions.indexOfFirst { it.id == id }
+        if (index < 0) return this
+        val before = positions.getOrNull(index - 1)?.id
+        return copy(
+            positions = positions.filter { it.id != id },
+            currentId = if (currentId == id) before ?: positions.getOrNull(1)?.id else currentId,
+            removed = removed + (id to before),
+        )
+    }
+}
