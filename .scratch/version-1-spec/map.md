@@ -40,9 +40,12 @@ The user made these decisions before the tickets existed. Do not ask about them 
 
 ## Decisions so far
 
+- [How does the watch use its own GPS while it is connected to the phone?](issues/02-watch-own-gps.md) — The watch uses the platform `LocationManager` with `GPS_PROVIDER`, and accepts a position only while its own GPS chip is in use. The fused location provider is rejected, because it can use the position of the phone. Only the test in ticket 08 can prove the method.
+
 ## Not yet specified
 
-- What the watch shows when the GPS error is large.
+- What the watch shows when the GPS error is large, or when it finds no good position. The research for ticket 02 proposes an unplaced throw after 10 seconds.
+- What the player does if a system update changes the source of the watch position.
 - How the app moves to the next hole.
 - Rounds that are not standard: a start on a different hole, skipped holes, or an unfinished round.
 - What occurs if the phone stops the app during a round.
