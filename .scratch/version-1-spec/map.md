@@ -1,0 +1,64 @@
+# Map: me-disc version 1 spec
+
+Label: wayfinder:map
+
+## Destination
+
+A version 1 spec for me-disc, a personal disc golf app for a Pixel 8 phone and a Pixel Watch 3. The spec has all product and technical decisions, so that agents can build the app without more questions. Version 1 is the smallest app that the user would use for a full round in place of UDisc.
+
+## Notes
+
+- **Tracker:** local markdown. The map is this file. Each ticket is a file in `issues/`. A ticket has a `Type:`, a `Status:` (`open`, `claimed` or `resolved`) and a `Blocked by:` line. Put the answer below an `## Answer` heading in the ticket.
+- **Skills:** use `/grilling` and `/domain-modeling` for interview tickets, `/research` for research tickets, and `/prototype` for prototype tickets.
+- **Interviews:** ask one question at a time and give a recommended answer.
+- **Language:** write all prose in Simplified Technical English. Use the terms in [CONTEXT.md](../../CONTEXT.md).
+- **Plan only:** the tickets make decisions. They do not build the app. Test code in a ticket is temporary.
+- **At the end:** when no tickets and no fog remain, use `/to-spec` to write the spec.
+
+### Settled during charting
+
+The user made these decisions before the tickets existed. Do not ask about them again.
+
+- **GPS throws.** The player marks each lie with one tap. The app calculates the throw distance, the distance to the basket, and circle 1 or circle 2. The player taps only for facts that GPS cannot find.
+- **The hole score is always correct.** The player can correct it with + or −. A throw without a position is an unplaced throw, and the hole stays valid.
+- **The player confirms the putt distance.** The app suggests a distance range, and the player can change it.
+- **Course data comes from on-course marks.** The player records the tee and the basket on the course, and enters the par. The data model must permit an import later. A round on a course with no data must operate.
+- **One player for each round.** There is no group scorecard, server or user account.
+- **The phone controls the round.** The player starts and finishes the round on the phone. The watch is a remote for marks and scores. The phone holds the only official copy of the round.
+- **A mark uses the position of the device that the player taps.** After a lost connection, the watch sends its saved marks and score changes.
+
+### Features in version 1
+
+- Start, play and finish a round on the phone.
+- Marks, scores and putts on the watch.
+- Distance to the basket on the watch and the phone.
+- Hole map on the phone (Google Maps), with the throws of the player.
+- Corrections after a round.
+- All past rounds.
+- The average and best score of the player for each hole.
+- Statistics for fairways, putts and throw distances.
+
+## Decisions so far
+
+## Not yet specified
+
+- What the watch shows when the GPS error is large.
+- How the app moves to the next hole.
+- Rounds that are not standard: a start on a different hole, skipped holes, or an unfinished round.
+- What occurs if the phone stops the app during a round.
+- Use in rain, in cold weather or with gloves.
+
+## Out of scope
+
+These items are for later versions:
+
+- Hole map on the watch. The distance is the most necessary fact, and a map on a small screen is much more work.
+- Lock-screen rangefinder. The watch already shows the distance.
+- Round ratings and player ratings, and statistics filters. They have little value until there are many rounds.
+- Import of UDisc scorecards. The CSV file possibly has no throw data.
+- Tracking of each disc.
+- Group scorecards, and a round on the watch without the phone.
+
+These items are not possible for a personal app, because they need data from many players:
+
+- Live course traffic, global hole averages and global leaderboards.
