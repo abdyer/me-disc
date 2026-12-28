@@ -68,7 +68,7 @@ class CourseTest {
         phone.markAgain(SiteKind.BASKET, MarkedAgain.CORRECT_THE_POSITION)
         onPhone { inBasket() }
         assertEquals(listOf(250, 250), aceDistances())
-        assertEquals(1, phone.view().data.courses[0].holes[0].basket.positions.size)
+        assertEquals(1, phone.view().data.courses[0].holes[0].baskets[0].site.positions.size)
         onWatch { undo(); undo() }
         onWatch { inBasket() }
         assertEquals(listOf(300, 300), aceDistances())
@@ -128,7 +128,7 @@ class CourseTest {
         assertEquals(4, watchHole.par)
         onPhone { undo() }
         assertEquals(3, phoneHole.par)
-        assertEquals(3, phone.view().data.course(course).holes[0].tees[1].par)
+        assertEquals(3, phone.view().data.course(course).holes[0].let { it.tees[1].par(it.baskets[0].id) })
         onPhone { undo() }
         assertEquals("A", phoneHole.teeName)
         onPhone { nextHole() }
@@ -142,8 +142,8 @@ class CourseTest {
         onPhone { inBasket() }
         onPhone { finishRound() }
         val hole = phone.view().data.course(course).holes[0]
-        assertEquals(4, hole.tees[0].par)
-        phone.changePar(course, hole.id, hole.tees[0].id, 3)
+        assertEquals(4, hole.tees[0].par(hole.baskets[0].id))
+        phone.changePar(course, hole.id, hole.tees[0].id, hole.baskets[0].id, 3)
         startAgain(course)
         assertEquals(3, phoneHole.par)
         assertEquals(4, record("1").let { phone.view().data.finished[0].holes[0].play.setup.par })
@@ -160,19 +160,21 @@ class CourseTest {
         val past = phone.view().holeOf(hole.roundId, hole.holeId)!!
         assertEquals("B", past.teeName)
         assertNull(past.throws[0].distanceM)
-        assertNull(phone.view().holeStats(hole.holeId, hole.facts.hole.tees[0].id))
-        assertNotNull(phone.view().holeStats(hole.holeId, hole.facts.hole.tees[1].id))
+        assertNull(phone.view().holeStats(hole.holeId, hole.facts.hole.tees[0].id, hole.facts.basket.id))
+        assertNotNull(phone.view().holeStats(hole.holeId, hole.facts.hole.tees[1].id, hole.facts.basket.id))
     }
 
     @Test
-    fun `new courses get one, two or three tees`() = World().run {
-        val names = (1..3).map { tees ->
-            val id = phone.addCourse("Course", 2, tees)
-            phone.view().data.course(id).holes.map { hole -> hole.tees.map { it.name to it.par } }.distinct().single()
+    fun `new courses get one, two or three tees and baskets`() = World().run {
+        val names = listOf(listOf("Main"), listOf("A", "B"), listOf("A", "B", "C"))
+        for (tees in 1..3) for (baskets in 1..3) {
+            val id = phone.addCourse("Course", 2, baskets, tees)
+            for (hole in phone.view().data.course(id).holes) {
+                assertEquals(names[tees - 1], hole.tees.map { it.name })
+                assertEquals(names[baskets - 1], hole.baskets.map { it.name })
+                for (tee in hole.tees) assertEquals(List(baskets) { 3 }, hole.baskets.map { tee.par(it.id) })
+            }
         }
-        assertEquals(listOf("Main" to 3), names[0])
-        assertEquals(listOf("A" to 3, "B" to 3), names[1])
-        assertEquals(listOf("A" to 3, "B" to 3, "C" to 3), names[2])
     }
 
     @Test
@@ -186,11 +188,11 @@ class CourseTest {
 
         phone.renameCourse(course, "Riverside")
         phone.addHole(course, holes[14].id, after = true, name = "15b")
-        phone.changePar(course, holes[0].id, holes[0].tees[0].id, 4)
+        phone.changePar(course, holes[0].id, holes[0].tees[0].id, holes[0].baskets[0].id, 4)
         phone.addTee(course, holes[0].id, "Blue")
         fun names() = phone.view().data.course(course).visibleHoles.map { it.name }
         assertEquals(listOf("15", "15b", "16"), names().takeLast(3))
-        assertEquals(4, phone.view().data.course(course).holes[0].tees[1].par)
+        assertEquals(4, phone.view().data.course(course).holes[0].let { it.tees[1].par(it.baskets[0].id) })
 
         val added = phone.view().data.course(course).holes.first { it.name == "15b" }.id
         phone.removeHole(course, added)
@@ -213,5 +215,113 @@ class CourseTest {
         }
         assertEquals((10..18).map { "$it" } + (1..9).map { "$it" }, names)
         assertEquals("9", watchHole.name)
+    }
+
+    // Two baskets on each hole, which is the usual course.
+
+    /** Maps the tee at 300 ft, basket A at 0 ft and basket B at 100 ft, during a hole to basket A. */
+    private fun World.mapTwoBaskets() {
+        mapHole(300.0)
+        phoneAt(100.0)
+        assertTrue(phone.markFirst(SiteKind.BASKET, phoneHole.facts.hole.baskets[1].id))
+        deliver()
+    }
+
+    private val HoleView.basketB get() = facts.hole.baskets[1]
+    private fun HoleView.feet() = throws.map { thrown -> thrown.distanceM?.let(::metersToFeet) }
+
+    @Test
+    fun `a mark of the other basket changes only that basket`() = World().run {
+        start(baskets = 2, basket = "A")
+        mapHole(300.0)
+        onPhone { inBasket() }
+        val before = phoneHole
+        phoneAt(100.0)
+        assertTrue(phone.markFirst(SiteKind.BASKET, before.basketB.id))
+        deliver()
+        assertEquals("A", phoneHole.basketName)
+        assertEquals(before.facts.basketPosition, phoneHole.facts.basketPosition)
+        assertEquals(before.facts.play, phoneHole.facts.play)
+        assertEquals(phoneHole.basketB, watchHole.basketB)
+        assertNotNull(phoneHole.basketB.site.current)
+        assertFalse(phone.markFirst(SiteKind.BASKET, before.basketB.id))
+
+        phoneAt(150.0)
+        assertEquals(50, metersToFeet(phone.distanceFromMark(SiteKind.BASKET, before.basketB.id)!!))
+        assertTrue(phone.markAgain(SiteKind.BASKET, MarkedAgain.IT_MOVED, before.basketB.id))
+        assertEquals(2, phoneHole.basketB.site.positions.size)
+        assertEquals(listOf<Int?>(300), phoneHole.feet())
+        onPhone { undo(); undo() }
+        assertNull(phoneHole.basketB.site.current)
+        assertEquals(before.facts.play, phoneHole.facts.play)
+    }
+
+    @Test
+    fun `a change of the basket changes the par, the distances and the circles`() = World().run {
+        val course = start(baskets = 2, basket = "A")
+        mapTwoBaskets()
+        val hole = phoneHole
+        phone.setBasket(hole.roundId, hole.holeId, hole.basketB.id)
+        onPhone { setPar(4) }
+        phone.setBasket(hole.roundId, hole.holeId, hole.facts.hole.baskets[0].id)
+        assertEquals(3, phoneHole.par)
+        wait(6); phoneAt(110.0)
+        phone.mark()
+        deliver()
+        assertNull(phoneHole.throws[0].zone)
+
+        onPhone { setBasket(hole.roundId, hole.holeId, hole.basketB.id) }
+        for (shown in listOf(phoneHole, watchHole)) {
+            assertEquals("B", shown.basketName)
+            assertEquals(4, shown.par)
+            assertEquals(Zone.CIRCLE_1, shown.throws[0].zone)
+        }
+        onPhone { inBasket() }
+        assertEquals(listOf<Int?>(190, 10), phoneHole.feet())
+        onPhone { undo(); undo() }
+        assertEquals("A", phoneHole.basketName)
+        assertEquals(3, phoneHole.par)
+        assertNull(phoneHole.throws[0].zone)
+        onPhone { inBasket() }
+        assertEquals(listOf<Int?>(190, 110), phoneHole.feet())
+        assertEquals(listOf(3, 4), phone.view().data.course(course).holes[0].let { h -> h.baskets.map { h.par(h.tees[0].id, it.id) } })
+    }
+
+    @Test
+    fun `the prompts are for the basket of the round`() = World().run {
+        val course = start(baskets = 2, basket = "A")
+        mapHole(300.0)
+        onPhone { inBasket() }
+        assertNull(phoneHole.prompt)
+        onPhone { finishRound() }
+        startAgain(course, basket = "B")
+        assertEquals("B", watchHole.basketName)
+        assertNull(phoneHole.prompt)
+        onPhone { inBasket() }
+        assertEquals(SiteKind.BASKET, watchHole.prompt)
+        assertEquals("basket B", watchHole.facts.siteName(SiteKind.BASKET))
+        assertEquals("the tee", watchHole.facts.siteName(SiteKind.TEE))
+        assertEquals(listOf("Basket B"), watchHole.facts.choices)
+        watchAt(100.0)
+        assertTrue(watch.markFirst(SiteKind.BASKET))
+        deliver()
+        assertEquals(listOf(300, 200), aceDistances())
+    }
+
+    @Test
+    fun `a new basket gets the pars of the first basket`() = World().run {
+        val course = start(tees = 2, tee = "A")
+        onPhone { setPar(5) }
+        val hole = phoneHole
+        phone.addBasket(course, hole.holeId, " Long ")
+        deliver()
+        val added = watchHole.basketB
+        assertEquals("Long", added.name)
+        assertEquals(listOf(5, 3), watchHole.facts.hole.tees.map { it.par(added.id) })
+        assertEquals("Main", watchHole.basketName)
+        phone.finishRound()
+        phone.renameBasket(course, hole.holeId, added.id, "Far")
+        phone.addHole(course, hole.holeId, after = true, name = "2")
+        assertEquals(listOf("Main", "Far"), phone.view().data.course(course).holes[1].baskets.map { it.name })
     }
 }

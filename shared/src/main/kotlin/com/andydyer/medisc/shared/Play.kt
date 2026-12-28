@@ -58,6 +58,7 @@ data class Throw(
 @Serializable
 data class HoleSetup(
     val teeId: String,
+    val basketId: String,
     val par: Int,
     val teePositionId: String? = null,
     val basketPositionId: String? = null,
@@ -171,6 +172,7 @@ sealed interface Act {
     data class MarkSite(
         val site: SiteKind,
         val teeId: String,
+        val basketId: String,
         val position: Position,
         val how: MarkedAgain,
         /** The wrong position that "Correct the position" replaced. */
@@ -184,8 +186,13 @@ sealed interface Act {
         override val canUndo get() = true
     }
 
+    @Serializable @SerialName("toBasket")
+    data class SetBasket(val basketId: String, val par: Int, val positionId: String?) : Act {
+        override val canUndo get() = true
+    }
+
     @Serializable @SerialName("par")
-    data class SetPar(val teeId: String, val par: Int, val before: Int) : Act {
+    data class SetPar(val teeId: String, val basketId: String, val par: Int, val before: Int) : Act {
         override val canUndo get() = true
     }
 
@@ -280,8 +287,11 @@ private fun applyTo(play: HolePlay, action: Action): HolePlay {
         is Act.SetTee -> play.copy(
             setup = play.setup.copy(teeId = act.teeId, par = act.par, teePositionId = act.positionId),
         )
+        is Act.SetBasket -> play.copy(
+            setup = play.setup.copy(basketId = act.basketId, par = act.par, basketPositionId = act.positionId),
+        )
         is Act.SetPar ->
-            if (play.setup.teeId == act.teeId) play.copy(setup = play.setup.copy(par = act.par)) else play
+            if (play.setup.teeId == act.teeId && play.setup.basketId == act.basketId) play.copy(setup = play.setup.copy(par = act.par)) else play
         is Act.MoveLie -> {
             val next = throws.getOrNull(throws.indexOfFirst { it.id == act.throwId } + 1)
             play.edit(act.throwId) { it.copy(lie = Lie.At(act.position), finding = false) }
@@ -309,7 +319,8 @@ private fun lieAt(position: Position?) = if (position == null) Lie.Unknown else 
 
 private fun HoleSetup.afterMark(act: Act.MarkSite): HoleSetup = when {
     act.how == MarkedAgain.CORRECT_THE_POSITION -> this
-    act.site == SiteKind.BASKET -> copy(basketPositionId = act.position.id)
+    // The player can mark a tee or a basket that this hole does not use.
+    act.site == SiteKind.BASKET -> if (act.basketId == basketId) copy(basketPositionId = act.position.id) else this
     act.teeId == teeId -> copy(teePositionId = act.position.id)
     else -> this
 }

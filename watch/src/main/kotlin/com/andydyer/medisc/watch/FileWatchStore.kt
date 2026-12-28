@@ -1,7 +1,6 @@
 package com.andydyer.medisc.watch
 
 import android.util.AtomicFile
-import com.andydyer.medisc.shared.MeDiscJson
 import com.andydyer.medisc.shared.WatchData
 import com.andydyer.medisc.shared.WatchStore
 import java.io.File
@@ -13,13 +12,13 @@ class FileWatchStore(path: File) : WatchStore {
 
     override fun load(): WatchData? {
         if (!file.baseFile.exists()) return null
-        return MeDiscJson.decodeFromString<WatchData>(file.readFully().decodeToString())
+        return WatchData.fromText(file.readFully().decodeToString())
     }
 
     override fun save(data: WatchData) {
         val stream = file.startWrite()
         try {
-            stream.write(MeDiscJson.encodeToString(data).toByteArray())
+            stream.write(data.toText().toByteArray())
             file.finishWrite(stream)
         } catch (error: IOException) {
             file.failWrite(stream)

@@ -251,7 +251,7 @@ private fun DrawScope.drawHole(
         val tee = place(GeoPoint(it.lat, it.lng))
         val size = Size(22.dp.toPx(), 14.dp.toPx())
         drawRect(colors.pictureInk, tee - Offset(size.width / 2, size.height / 2), size)
-        text("Tee ${facts.tee.name}", tee + Offset(0f, 18.dp.toPx()), colors.pictureInk)
+        text(if (facts.hole.tees.size > 1) "Tee ${facts.tee.name}" else "Tee", tee + Offset(0f, 18.dp.toPx()), colors.pictureInk)
     }
     if (basket != null) {
         drawCircle(GolfColors.basket, 11.dp.toPx(), basket)

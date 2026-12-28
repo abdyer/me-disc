@@ -26,6 +26,7 @@ import com.andydyer.medisc.shared.PuttChoice
 import com.andydyer.medisc.shared.Question
 import com.andydyer.medisc.shared.Sign
 import com.andydyer.medisc.shared.SiteKind
+import com.andydyer.medisc.shared.siteName
 import com.andydyer.medisc.shared.WatchApp
 import com.andydyer.medisc.shared.WatchView
 import com.andydyer.medisc.shared.label
@@ -81,12 +82,16 @@ fun AlwaysOnScreen(view: WatchView) = DialScreen {
         return@DialScreen
     }
     Say(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), 0.12f, type.bodyMedium, colors.onSurfaceVariant)
-    Say("Hole ${hole.name} · Par ${hole.par}", 0.27f, type.bodyMedium, colors.onSurfaceVariant)
+    Say(hole.title, 0.27f, type.bodyMedium, colors.onSurfaceVariant)
     Say("Score ${hole.score}", 0.44f, type.displaySmall, colors.onSurfaceVariant)
     Say(view.signs.text(), 0.7f, type.bodySmall, colors.sign.copy(alpha = 0.7f), lines = 2)
 }
 
 // The hole
+
+/** The name of the basket shows only if the hole has more than one. For example "Hole 1 · A · Par 3". */
+private val HoleView.title
+    get() = listOfNotNull("Hole $name", basketName.takeIf { facts.hole.baskets.size > 1 }, "Par $par").joinToString(" · ")
 
 private sealed interface Open {
     data object Hole : Open
@@ -173,10 +178,10 @@ fun HoleScreens(controller: WatchController, view: WatchView, onStartGps: () -> 
 
 @Composable
 private fun PromptScreen(hole: HoleView, site: SiteKind, controller: WatchController) = DialScreen {
-    val name = site.label
-    Say(if (hole.ended) "Hole ${hole.name} ended · Score ${hole.score}" else "Hole ${hole.name} · Par ${hole.par}", 0.11f, type.bodySmall, colors.onSurfaceVariant)
-    Say("Stand at the $name", 0.21f, type.titleMedium)
-    Press("Mark the $name", 0.08f, 0.34f, 0.84f, 64.dp, { controller.update { markFirst(site) } }, Look.PRIMARY, type.titleLarge)
+    val name = hole.facts.siteName(site)
+    Say(if (hole.ended) "Hole ${hole.name} ended · Score ${hole.score}" else hole.title, 0.11f, type.bodySmall, colors.onSurfaceVariant)
+    Say("Stand at $name", 0.21f, type.titleMedium)
+    Press("Mark $name", 0.08f, 0.34f, 0.84f, 64.dp, { controller.update { markFirst(site) } }, Look.PRIMARY, type.titleLarge)
     Press("Skip", 0.27f, 0.7f, 0.46f, 48.dp, { controller.update { skipPrompt(site) } })
 }
 
@@ -199,7 +204,7 @@ private fun HoleScreen(hole: HoleView, signs: List<Sign>, controller: WatchContr
         val number = distance?.let { (if (it.approximate) "≈" else "") + metersToFeet(it.meters) } ?: "–"
         val large = distance?.approximate == true
         val question = hole.question
-        Say(if (question == null) "Hole ${hole.name} · Par ${hole.par}" else "Hole ${hole.name} · $number ft", 0.045f, type.bodySmall, colors.onSurfaceVariant, width = 0.6f)
+        Say(if (question == null) hole.title else "Hole ${hole.name} · $number ft", 0.045f, type.bodySmall, colors.onSurfaceVariant, width = 0.6f)
         when (question) {
             is Question.Fairway -> {
                 val round = MaterialTheme.shapes.extraLarge
@@ -254,7 +259,7 @@ private fun HoleScreen(hole: HoleView, signs: List<Sign>, controller: WatchContr
 private fun EndedScreen(hole: HoleView, signs: List<Sign>, controller: WatchController, onNext: () -> Unit, onList: () -> Unit) =
     DialScreen(Modifier.crownOpens(onList)) {
         val difference = hole.score - hole.par
-        Say("Hole ${hole.name} · Par ${hole.par}", 0.07f, type.bodySmall, colors.onSurfaceVariant, width = 0.6f)
+        Say(hole.title, 0.07f, type.bodySmall, colors.onSurfaceVariant, width = 0.6f)
         Say("${hole.score}", 0.13f, type.displayMedium)
         val result = if (difference > 0) "+$difference" else if (difference < 0) "−${-difference}" else "Par"
         Say(listOf(result, signs.text()).filter { it.isNotEmpty() }.joinToString(" · "), 0.32f, type.bodySmall, if (signs.isEmpty()) colors.onSurfaceVariant else colors.sign, width = 0.96f)

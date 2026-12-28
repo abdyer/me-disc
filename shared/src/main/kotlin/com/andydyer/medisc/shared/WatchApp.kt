@@ -1,6 +1,10 @@
 package com.andydyer.medisc.shared
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** All data that the watch saves. */
 @Serializable
@@ -16,7 +20,21 @@ data class WatchData(
     val held: Set<String> = emptySet(),
     val holeId: String? = null,
     val lastMoveId: String? = null,
-)
+    /** The format of this data. Data of format 1 has no number. */
+    val format: Int = 1,
+) {
+    fun toText(): String = MeDiscJson.encodeToString(copy(format = Export.VERSION))
+
+    companion object {
+        /** Reads the data of this app version and of all older versions. */
+        fun fromText(text: String): WatchData {
+            var json = MeDiscJson.parseToJsonElement(text).jsonObject
+            val format = json["format"]?.jsonPrimitive?.int ?: 1
+            if (format < 2) json = UpgradeTo2.watch(json)
+            return MeDiscJson.decodeFromJsonElement<WatchData>(json)
+        }
+    }
+}
 
 interface WatchStore {
     /** Null if the app has no data. */

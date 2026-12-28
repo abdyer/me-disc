@@ -35,11 +35,11 @@ fun throwStats(holes: List<HoleFacts>): ThrowStats {
 /** The holes of a round for the statistics. */
 fun RoundState.allFacts(): List<HoleFacts> = round.holes.map { facts(it.holeId) }
 
-/** The average and best score from one tee. Only ended holes of finished rounds count. */
-fun holeStats(rounds: List<Round>, holeId: String, teeId: String): HoleStats? {
+/** The average and best score from one tee to one basket. Only ended holes of finished rounds count. */
+fun holeStats(rounds: List<Round>, holeId: String, teeId: String, basketId: String): HoleStats? {
     val scores = rounds.filter { it.finished }
         .mapNotNull { round -> round.holes.firstOrNull { it.holeId == holeId }?.play }
-        .filter { it.ended && it.setup.teeId == teeId }
+        .filter { it.ended && it.setup.teeId == teeId && it.setup.basketId == basketId }
         .map { it.score }
     return if (scores.isEmpty()) null else HoleStats(scores.average(), scores.min(), scores.size)
 }

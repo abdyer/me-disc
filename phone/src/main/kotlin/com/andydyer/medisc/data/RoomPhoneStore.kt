@@ -105,9 +105,9 @@ class RoomPhoneStore(private val dao: MeDiscDao, private val safetyDirectory: Fi
 
     private fun row(device: DeviceData) = ValueRow(DEVICE, MeDiscJson.encodeToString(device))
 
-    private companion object {
-        const val WATCH = "watch"
+    companion object {
+        private const val WATCH = "watch"
         const val DEVICE = "device"
-        const val SAFETY_FILE = "safetyCopy"
+        private const val SAFETY_FILE = "safetyCopy"
     }
 }

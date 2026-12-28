@@ -28,10 +28,12 @@ object Export {
     private const val FORMAT = "me-disc"
 
     /** Increase this number when the saved data gets a different form, and add an upgrade. */
-    const val VERSION = 1
+    const val VERSION = 2
 
     /** The upgrade from version n to n + 1 has the key n. The database uses the same upgrades. */
-    private val upgrades: Map<Int, (JsonObject) -> JsonObject> = emptyMap()
+    private val upgrades: Map<Int, (JsonObject) -> JsonObject> = mapOf(
+        1 to { file -> JsonObject(file + ("data" to UpgradeTo2.appData(file.getValue("data").jsonObject))) },
+    )
 
     fun write(data: AppData, nowMs: Long): String =
         MeDiscJson.encodeToString(ExportFile(FORMAT, VERSION, nowMs, data))
@@ -50,11 +52,13 @@ object Export {
     private fun AppData.isConsistent(): Boolean {
         if (rounds.count { !it.finished } > 1) return false
         val courseById = courses.associateBy { it.id }
-        return courses.all { course -> course.holes.all { it.tees.isNotEmpty() } } && rounds.all { round ->
+        return courses.all { course -> course.holes.all { it.tees.isNotEmpty() && it.baskets.isNotEmpty() } } && rounds.all { round ->
             val holes = courseById[round.courseId]?.holes?.associateBy { it.id } ?: return false
             round.holes.isNotEmpty() && round.holes.all { record ->
-                val tees = holes[record.holeId]?.tees?.map { it.id } ?: return false
-                record.play.setup.teeId in tees && record.setup.teeId in tees
+                val hole = holes[record.holeId] ?: return false
+                listOf(record.setup, record.play.setup).all { setup ->
+                    hole.tees.any { it.id == setup.teeId } && hole.baskets.any { it.id == setup.basketId }
+                }
             }
         }
     }

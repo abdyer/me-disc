@@ -39,6 +39,7 @@ class HoleView(
 ) {
     val name get() = facts.hole.name
     val teeName get() = facts.tee.name
+    val basketName get() = facts.basket.name
     val par get() = facts.par
     val score get() = facts.score
     val throws get() = facts.throws

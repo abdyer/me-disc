@@ -9,19 +9,19 @@ A named place with holes in a fixed order.
 _Avoid_: Layout, track
 
 **Hole**:
-One part of a course, with one or more tees and one basket. Its name is text, such as "7" or "15b".
+One part of a course, with one or more tees and one or more baskets. Its name is text, such as "7" or "15b".
 _Avoid_: Basket (when you mean the full hole)
 
 **Tee**:
-The place where the player makes the first throw of a hole. A hole can have more than one tee. Each tee has a name and its own par.
+The place where the player makes the first throw of a hole. A hole can have more than one tee. Each tee has a name. Most holes have one tee.
 _Avoid_: Tee box, pad
 
 **Basket**:
-The target of a hole. A hole has one current basket position, and old rounds keep the position that they used.
+The target of a hole. A hole can have more than one basket, and each basket has a name. The player throws to one of them in a round. Each basket has one current position, and old rounds keep the position that they used.
 _Avoid_: Pin, target, goal
 
 **Par**:
-The expected hole score from one tee. Old rounds keep the par that they used.
+The expected hole score from one tee to one basket. Old rounds keep the par that they used.
 _Avoid_: Hole par
 
 **Throw**:
@@ -57,7 +57,7 @@ The number of throws on a hole plus the penalty strokes. It is always correct, e
 _Avoid_: Strokes (when you mean the total)
 
 **Unmapped hole**:
-A hole with no saved position for its basket or for the tee that the player uses. The player can play it and score it, but a distance is absent if one of its two positions is absent.
+A hole with no saved position for the basket or for the tee that the player uses. The player can play it and score it, but a distance is absent if one of its two positions is absent.
 _Avoid_: New hole, empty hole
 
 **Landing zone**:

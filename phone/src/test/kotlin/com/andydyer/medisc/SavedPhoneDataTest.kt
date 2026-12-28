@@ -2,8 +2,6 @@ package com.andydyer.medisc
 
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.andydyer.medisc.data.MeDiscDatabase
 import com.andydyer.medisc.data.RoomPhoneStore
 import com.andydyer.medisc.shared.Clock
@@ -52,9 +50,7 @@ class SavedPhoneDataTest {
             override fun getApplicationContext(): Context = this
             override fun getDatabasePath(name: String) = File(folder.root, name)
         }
-        val database = Room.databaseBuilder<MeDiscDatabase>(context, name)
-            .setDriver(BundledSQLiteDriver())
-            .build()
+        val database = MeDiscDatabase.open(context, name)
         open += database
         val store = RoomPhoneStore(database.dao(), File(folder.root, "$name-safety"))
         return PhoneApp(1, store, noWatch, clock, { "${name.first()}${++ids}" }, {})
@@ -68,7 +64,7 @@ class SavedPhoneDataTest {
     private fun PhoneApp.at(lat: Double) = onFix(GpsFix(lat, -97.0, 3.0, clock.time))
 
     private fun PhoneApp.playRound(courseId: String, finish: Boolean = true) {
-        startRound(courseId, "A", view().data.course(courseId).holes[0].id)
+        startRound(courseId, "A", "B", view().data.course(courseId).holes[0].id)
         at(38.0)
         markFirst(SiteKind.TEE)
         clock.time += 6000
@@ -91,8 +87,8 @@ class SavedPhoneDataTest {
     @Test
     fun `a new start of the app has the same data`() {
         var app = openApp()
-        val course = app.addCourse("West Fork", 3, 2)
-        app.addCourse("Riverside", 9, 1)
+        val course = app.addCourse("West Fork", 3, 2, 2)
+        app.addCourse("Riverside", 9, 1, 1)
         app.playRound(course)
         app.playRound(course, finish = false)
         app.renameCourse(course, "Not during a round")
@@ -113,7 +109,7 @@ class SavedPhoneDataTest {
     @Test
     fun `an export file has all data for an empty app`() {
         val app = openApp()
-        val course = app.addCourse("West Fork", 3, 2)
+        val course = app.addCourse("West Fork", 3, 2, 2)
         repeat(2) { app.playRound(course) }
         val text = app.exportText()
 
@@ -131,7 +127,7 @@ class SavedPhoneDataTest {
     @Test
     fun `the safety copy is an exchange, also after a new start`() {
         var app = openApp()
-        val course = app.addCourse("West Fork", 3, 2)
+        val course = app.addCourse("West Fork", 3, 2, 2)
         app.playRound(course)
         val first = app.view().data
         val file = app.checkImport(app.exportText()) as ImportCheck.Ready
@@ -153,31 +149,40 @@ class SavedPhoneDataTest {
     @Test
     fun `a newer file changes nothing`() {
         val app = openApp()
-        app.playRound(app.addCourse("West Fork", 3, 2))
+        app.playRound(app.addCourse("West Fork", 3, 2, 2))
         val before = app.view().data
-        val newer = app.exportText().replace("\"formatVersion\":1", "\"formatVersion\":99")
+        val newer = app.exportText().replace("\"formatVersion\":${Export.VERSION}", "\"formatVersion\":99")
         assertEquals(ImportCheck.UpdateTheAppFirst, app.checkImport(newer))
         assertEquals(before, restart().view().data)
     }
 
     /** Keep a file and a database of each released version in the test resources. */
     @Test
-    fun `the app reads the files of version 1`() {
-        val text = javaClass.getResource("/export-v1.json")!!.readText()
-        val data = (Export.read(text) as ReadResult.Ok).file.data
-        assertVersion1(data.state(data.rounds[0].id)!!)
+    fun `the app reads the files of all versions`() {
+        for (version in 1..Export.VERSION) {
+            val text = javaClass.getResource("/export-v$version.json")!!.readText()
+            val data = (Export.read(text) as ReadResult.Ok).file.data
+            assertRound(data.state(data.rounds[0].id)!!)
 
-        javaClass.getResourceAsStream("/database-v1.db")!!.use { input ->
-            File(folder.root, "old.db").outputStream().use(input::copyTo)
+            javaClass.getResourceAsStream("/database-v$version.db")!!.use { input ->
+                File(folder.root, "$version.db").outputStream().use(input::copyTo)
+            }
+            val app = openApp("$version.db")
+            assertEquals(data, app.view().data)
+            // The data stays correct after a change and a new start.
+            app.renameCourse(data.courses[0].id, "New name")
+            val changed = app.view().data
+            assertEquals(changed, restart("$version.db").view().data)
         }
-        val fromDatabase = openApp("old.db").view().data
-        assertEquals(data, fromDatabase)
     }
 
-    private fun assertVersion1(state: RoundState) {
+    private fun assertRound(state: RoundState) {
         assertEquals("West Fork", state.course.name)
         val hole = state.holeView(state.round.holes[0].holeId, clock.time, Device.PHONE, live = false)
         assertEquals(4, hole.score)
+        assertEquals(3, hole.par)
+        assertEquals(89.0, hole.throws[0].distanceM!!, 0.5)
+        assertEquals(22.2, hole.throws[0].lieToBasketM!!, 0.5)
         assertTrue(hole.ended)
         assertEquals(PenaltyReason.OB, hole.throws[1].penalty)
         assertEquals(true, hole.throws[0].fairwayHit)
@@ -188,7 +193,7 @@ class SavedPhoneDataTest {
     fun `write the files of this version`() {
         if (System.getenv("MEDISC_WRITE_FIXTURES") == null) return
         val app = openApp("fixture.db")
-        app.playRound(app.addCourse("West Fork", 3, 2))
+        app.playRound(app.addCourse("West Fork", 3, 2, 2))
         File("src/test/resources/export-v${Export.VERSION}.json").writeText(app.exportText())
         open.removeAt(open.lastIndex).close()
         File(folder.root, "fixture.db").copyTo(File("src/test/resources/database-v${Export.VERSION}.db"), overwrite = true)

@@ -1,8 +1,6 @@
 package com.andydyer.medisc
 
 import android.content.Context
-import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.andydyer.medisc.data.MeDiscDatabase
 import com.andydyer.medisc.data.RoomPhoneStore
 import com.andydyer.medisc.platform.DataLayerLink
@@ -31,9 +29,7 @@ class PhoneController(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + thread)
     private val link = DataLayerLink(context, BuildConfig.VERSION_CODE)
     private val app: PhoneApp by lazy {
-        val database = Room.databaseBuilder<MeDiscDatabase>(context, MeDiscDatabase.FILE)
-            .setDriver(BundledSQLiteDriver())
-            .build()
+        val database = MeDiscDatabase.open(context)
         // Android does not include this directory in the automatic backup.
         val store = RoomPhoneStore(database.dao(), File(context.noBackupFilesDir, "safety"))
         PhoneApp(

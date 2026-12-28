@@ -1,5 +1,6 @@
 package com.andydyer.medisc.data
 
+import android.content.Context
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Entity
@@ -7,8 +8,16 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
+import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.Transaction
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.andydyer.medisc.shared.MeDiscJson
+import com.andydyer.medisc.shared.UpgradeTo2
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 /**
  * Each row keeps its content as JSON, in the same format as the export file.
@@ -103,12 +112,39 @@ interface MeDiscDao {
 
 @Database(
     entities = [CourseRow::class, RoundRow::class, RoundHoleRow::class, ValueRow::class],
-    version = 1,
+    version = 2,
 )
 abstract class MeDiscDatabase : RoomDatabase() {
     abstract fun dao(): MeDiscDao
 
     companion object {
         const val FILE = "me-disc.db"
+
+        fun open(context: Context, name: String = FILE): MeDiscDatabase =
+            Room.databaseBuilder<MeDiscDatabase>(context, name)
+                .setDriver(BundledSQLiteDriver())
+                .addMigrations(TO_FORMAT_2)
+                .build()
+
+        /** The tables stay the same. Only the content of the JSON changes. */
+        private val TO_FORMAT_2 = Migration(1, 2) { connection ->
+            connection.changeJson("course", UpgradeTo2::course)
+            connection.changeJson("round_hole", UpgradeTo2::record)
+            connection.changeJson("app_value", UpgradeTo2::device, where = "WHERE name = '${RoomPhoneStore.DEVICE}'")
+        }
+
+        private fun SQLiteConnection.changeJson(table: String, change: (JsonObject) -> JsonObject, where: String = "") {
+            val rows = prepare("SELECT rowid, json FROM $table $where").use { row ->
+                buildList { while (row.step()) add(row.getLong(0) to row.getText(1)) }
+            }
+            prepare("UPDATE $table SET json = ? WHERE rowid = ?").use { update ->
+                for ((id, json) in rows) {
+                    update.bindText(1, change(MeDiscJson.parseToJsonElement(json).jsonObject).toString())
+                    update.bindLong(2, id)
+                    update.step()
+                    update.reset()
+                }
+            }
+        }
     }
 }

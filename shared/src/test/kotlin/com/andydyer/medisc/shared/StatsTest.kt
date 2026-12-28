@@ -85,9 +85,24 @@ class StatsTest {
         repeat(2) { onPhone { mark() } }
         onPhone { inBasket() }
         val hole = phoneHole
-        assertEquals(1, phone.view().holeStats(hole.holeId, hole.facts.tee.id)!!.rounds)
+        assertEquals(1, phone.view().holeStats(hole.holeId, hole.facts.tee.id, hole.facts.basket.id)!!.rounds)
         onPhone { finishRound() }
-        assertEquals(HoleStats(3.5, 3, 2), phone.view().holeStats(hole.holeId, hole.facts.tee.id))
+        assertEquals(HoleStats(3.5, 3, 2), phone.view().holeStats(hole.holeId, hole.facts.tee.id, hole.facts.basket.id))
+    }
+
+    @Test
+    fun `each combination of a tee and a basket has its own average`() = World().run {
+        val course = start(tees = 2, tee = "A", baskets = 2, basket = "A")
+        val hole = phoneHole.facts.hole
+        var throws = 0
+        for (tee in hole.tees) for (basket in hole.baskets) {
+            if (throws > 0) startAgain(course, tee.name, basket = basket.name)
+            repeat(throws++) { onPhone { plus() } }
+            onPhone { inBasket() }
+            onPhone { finishRound() }
+        }
+        val scores = hole.tees.flatMap { tee -> hole.baskets.map { phone.view().holeStats(hole.id, tee.id, it.id) } }
+        assertEquals((1..4).map { HoleStats(it.toDouble(), it, 1) }, scores)
     }
 
     @Test

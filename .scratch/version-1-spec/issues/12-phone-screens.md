@@ -52,7 +52,8 @@ An empty app shows only "Add a course" and "Import a file".
 ### New course
 
 - The player enters the name, the number of holes, and the number of tees on each hole.
-- **Addition to ticket 05:** the number of tees is one, two (A, B) or three (A, B, C). The usual value is one, and the tee then has the name "Main". Without this choice, the player must add tee B 18 times for West Fork.
+- **Correction on 2026-12-28:** the player also enters the number of baskets on each hole, and the app suggests two. The basket has the same choices as the tee on all screens. Refer to the correction in [ticket 05](05-what-is-a-course.md).
+- **Addition to ticket 05:** the number of tees is one, two (A, B) or three (A, B, C). The usual value is one, and the tee then has the name "Main".
 - Each tee starts with par 3.
 
 ### Start of a round

@@ -79,7 +79,8 @@ class PhoneView(
         return state.holeView(holeId, nowMs, Device.PHONE, live = false)
     }
 
-    fun holeStats(holeId: String, teeId: String): HoleStats? = holeStats(data.rounds, holeId, teeId)
+    fun holeStats(holeId: String, teeId: String, basketId: String): HoleStats? =
+        holeStats(data.rounds, holeId, teeId, basketId)
 
     /** The statistics of all finished rounds on all courses. */
     val allStats: ThrowStats by lazy { throwStats(data.finished.flatMap { data.state(it).allFacts() }) }
@@ -215,17 +216,23 @@ class PhoneApp(
 
     // Courses
 
-    fun addCourse(name: String, holes: Int, teesPerHole: Int): String {
-        val teeNames = if (teesPerHole <= 1) listOf("Main") else listOf("A", "B", "C").take(teesPerHole)
+    fun addCourse(name: String, holes: Int, basketsPerHole: Int, teesPerHole: Int): String {
+        fun names(number: Int) = if (number <= 1) listOf("Main") else listOf("A", "B", "C").take(number)
         val course = Course(
             id = newId(),
             name = name.trim(),
             holes = (1..holes).map { number ->
-                Hole(newId(), number.toString(), teeNames.map { Tee(newId(), it, NEW_PAR) })
+                newHole(number.toString(), names(teesPerHole), names(basketsPerHole))
             },
         )
         save(data.copy(courses = data.courses + course))
         return course.id
+    }
+
+    private fun newHole(name: String, teeNames: List<String>, basketNames: List<String>): Hole {
+        val baskets = basketNames.map { Basket(newId(), it) }
+        val pars = baskets.associate { it.id to NEW_PAR }
+        return Hole(newId(), name, teeNames.map { Tee(newId(), it, pars) }, baskets)
     }
 
     private fun editCourse(courseId: String, change: (Course) -> Course) {
@@ -245,29 +252,43 @@ class PhoneApp(
     fun renameTee(courseId: String, holeId: String, teeId: String, name: String) =
         editHole(courseId, holeId) { hole -> hole.withTee(teeId) { it.copy(name = name.trim()) } }
 
-    fun changePar(courseId: String, holeId: String, teeId: String, par: Int) =
-        editHole(courseId, holeId) { hole -> hole.withTee(teeId) { it.copy(par = par.coerceAtLeast(1)) } }
+    fun renameBasket(courseId: String, holeId: String, basketId: String, name: String) =
+        editHole(courseId, holeId) { hole -> hole.withBasket(basketId) { it.copy(name = name.trim()) } }
 
-    /** A new tee starts with the par of the first tee. This is also possible from the hole menu. */
+    fun changePar(courseId: String, holeId: String, teeId: String, basketId: String, par: Int) =
+        editHole(courseId, holeId) { hole -> hole.withTee(teeId) { it.withPar(basketId, par.coerceAtLeast(1)) } }
+
+    /** A new tee starts with the pars of the first tee. This is also possible from the hole menu. */
     fun addTee(courseId: String, holeId: String, name: String): String {
         val teeId = newId()
-        save(
-            data.copy(
-                courses = data.courses.map { course ->
-                    if (course.id != courseId) return@map course
-                    course.withHole(holeId) { it.copy(tees = it.tees + Tee(teeId, name.trim(), it.tees.first().par)) }
-                },
-            ),
-        )
-        publish()
+        extendHole(courseId, holeId) { it.copy(tees = it.tees + Tee(teeId, name.trim(), it.tees.first().pars)) }
         return teeId
     }
 
-    /** The new hole has the same tee names as its neighbor. */
+    /** A new basket starts with the pars of the first basket. This is also possible from the hole menu. */
+    fun addBasket(courseId: String, holeId: String, name: String): String {
+        val basket = Basket(newId(), name.trim())
+        extendHole(courseId, holeId) { hole ->
+            val first = hole.baskets.first().id
+            hole.copy(
+                baskets = hole.baskets + basket,
+                tees = hole.tees.map { it.withPar(basket.id, it.par(first)) },
+            )
+        }
+        return basket.id
+    }
+
+    /** A change that is also possible during a round. */
+    private fun extendHole(courseId: String, holeId: String, change: (Hole) -> Hole) {
+        save(data.copy(courses = data.courses.map { if (it.id == courseId) it.withHole(holeId, change) else it }))
+        publish()
+    }
+
+    /** The new hole has the same names of tees and baskets as its neighbor. */
     fun addHole(courseId: String, besideHoleId: String, after: Boolean, name: String) = editCourse(courseId) { course ->
         val index = course.holes.indexOfFirst { it.id == besideHoleId }
-        val tees = course.holes[index].tees.map { Tee(newId(), it.name, NEW_PAR) }
-        val hole = Hole(newId(), name.trim(), tees)
+        val neighbor = course.holes[index]
+        val hole = newHole(name.trim(), neighbor.tees.map { it.name }, neighbor.baskets.map { it.name })
         course.copy(holes = course.holes.toMutableList().apply { add(if (after) index + 1 else index, hole) })
     }
 
@@ -285,7 +306,7 @@ class PhoneApp(
 
     // The round
 
-    fun startRound(courseId: String, teeName: String, firstHoleId: String) {
+    fun startRound(courseId: String, teeName: String, basketName: String, firstHoleId: String) {
         if (data.live != null) return
         val holes = data.course(courseId).visibleHoles
         val first = holes.indexOfFirst { it.id == firstHoleId }.coerceAtLeast(0)
@@ -295,7 +316,9 @@ class PhoneApp(
             startedAtMs = clock.nowMs(),
             holes = (holes.drop(first) + holes.take(first)).map { hole ->
                 val tee = hole.teeNamed(teeName)
-                HoleRecord(hole.id, HoleSetup(tee.id, tee.par, tee.site.currentId, hole.basket.currentId))
+                val basket = hole.basketNamed(basketName)
+                val setup = HoleSetup(tee.id, basket.id, tee.par(basket.id), tee.site.currentId, basket.site.currentId)
+                HoleRecord(hole.id, setup)
             },
         )
         resume = Resume.NONE
@@ -428,27 +451,37 @@ class PhoneApp(
     /** The hole then uses the par and the current position of the new tee. */
     fun setTee(roundId: String, holeId: String, teeId: String) {
         val state = data.state(roundId) ?: return
-        if (state.facts(holeId).tee.id == teeId) return
-        val tee = state.course.hole(holeId).tee(teeId)
-        correct(roundId, holeId, Act.SetTee(teeId, tee.par, tee.site.currentId))
+        val facts = state.facts(holeId)
+        if (facts.tee.id == teeId) return
+        val tee = facts.hole.tee(teeId)
+        correct(roundId, holeId, Act.SetTee(teeId, tee.par(facts.basket.id), tee.site.currentId))
     }
 
-    /** The par of the live hole. The new par is also for later rounds. */
+    /** The hole then uses the par and the current position of the new basket. */
+    fun setBasket(roundId: String, holeId: String, basketId: String) {
+        val state = data.state(roundId) ?: return
+        val facts = state.facts(holeId)
+        if (facts.basket.id == basketId) return
+        val basket = facts.hole.basket(basketId)
+        correct(roundId, holeId, Act.SetBasket(basketId, facts.tee.par(basketId), basket.site.currentId))
+    }
+
+    /** The par of the live hole, for its tee and its basket. The new par is also for later rounds. */
     fun setPar(par: Int) {
         val state = live ?: return
         val holeId = shownHoleId ?: return
         val facts = state.facts(holeId)
         if (par < 1 || par == facts.par) return
-        correct(state.round.id, holeId, Act.SetPar(facts.tee.id, par, facts.par))
+        correct(state.round.id, holeId, Act.SetPar(facts.tee.id, facts.basket.id, par, facts.par))
     }
 
     /** A second mark of a tee or a basket. Returns false if there is no good position. */
-    fun markAgain(site: SiteKind, how: MarkedAgain): Boolean = markSite(site, how)
+    fun markAgain(site: SiteKind, how: MarkedAgain, siteId: String? = null): Boolean = markSite(site, how, siteId)
 
     /** The distance from the old mark, for the question "Why do you mark it again?". */
-    fun distanceFromMark(site: SiteKind): Double? {
+    fun distanceFromMark(site: SiteKind, siteId: String? = null): Double? {
         val facts = live?.facts(shownHoleId ?: return null) ?: return null
-        val old = facts.position(site) ?: return null
+        val old = facts.positionOf(site, siteId) ?: return null
         return fix?.takeIf { it.isGood(device, clock.nowMs()) }?.let { distanceM(it.lat, it.lng, old.lat, old.lng) }
     }
 
@@ -626,9 +659,5 @@ class PhoneApp(
             // One transaction moves the action. A stop of the app cannot lose it.
             receive(item, data.watch, deviceData.copy(held = deviceData.held - item))
         }
-    }
-
-    private companion object {
-        const val NEW_PAR = 3
     }
 }

@@ -55,6 +55,8 @@ import com.andydyer.medisc.shared.PuttChoice
 import com.andydyer.medisc.shared.Question
 import com.andydyer.medisc.shared.SavedMessage
 import com.andydyer.medisc.shared.SiteKind
+import com.andydyer.medisc.shared.choices
+import com.andydyer.medisc.shared.siteName
 import com.andydyer.medisc.shared.label
 import com.andydyer.medisc.shared.metersToFeet
 import com.andydyer.medisc.shared.total
@@ -68,11 +70,13 @@ sealed interface HoleSheet {
     data object AskEnd : HoleSheet
     data class Throws(val holeId: String) : HoleSheet
     data class Details(val holeId: String, val throwId: String) : HoleSheet
-    data class MarkAgain(val site: SiteKind) : HoleSheet
+    /** [siteId] is the ID of a tee or a basket. */
+    data class MarkAgain(val site: SiteKind, val siteId: String) : HoleSheet
     data object NewTee : HoleSheet
+    data object NewBasket : HoleSheet
     data object Finish : HoleSheet
     data object Conflict : HoleSheet
-    data object PastTee : HoleSheet
+    data object PastChoices : HoleSheet
 }
 
 @Composable
@@ -106,7 +110,7 @@ fun LiveScreen(ui: Ui, view: PhoneView) {
     HoleFrame(
         view = view,
         hole = hole,
-        note = "Par ${hole.par} · Tee ${hole.teeName} · Total ${view.live!!.total().overPar()}",
+        note = hole.note("Total ${view.live!!.total().overPar()}"),
         onPrevious = hole.previousHole?.let { previous -> { ui.run { goTo(previous.id) } } },
         onNext = next,
         onName = { sheet = HoleSheet.Menu },
@@ -221,6 +225,9 @@ private fun HoleFrame(
     }
 }
 
+/** For example "Par 3 · Basket A · Total 0". */
+private fun HoleView.note(last: String) = (listOf("Par $par") + facts.choices + last).joinToString(" · ")
+
 /** The position of the phone, only for the live hole. */
 fun PhoneView.me(hole: HoleView): Me? = position?.takeIf { hole.live }?.let { Me(GeoPoint(it.lat, it.lng), it.accuracyM) }
 
@@ -272,7 +279,7 @@ private fun ScoreRow(
 
 @Composable
 private fun PlayControls(ui: Ui, hole: HoleView, onSheet: (HoleSheet) -> Unit) {
-    if (hole.prompt == SiteKind.TEE) SitePrompt(ui, SiteKind.TEE)
+    if (hole.prompt == SiteKind.TEE) SitePrompt(ui, hole, SiteKind.TEE)
     when (val question = hole.question) {
         null -> Unit
         is Question.Fairway -> {
@@ -306,7 +313,7 @@ private fun PlayControls(ui: Ui, hole: HoleView, onSheet: (HoleSheet) -> Unit) {
 
 @Composable
 private fun EndedControls(ui: Ui, hole: HoleView, onNext: () -> Unit) {
-    if (hole.prompt == SiteKind.BASKET) SitePrompt(ui, SiteKind.BASKET)
+    if (hole.prompt == SiteKind.BASKET) SitePrompt(ui, hole, SiteKind.BASKET)
     val difference = hole.score - hole.par
     Text(
         "Hole ${hole.name}: ${hole.score} (${overPar(difference)})", Modifier.wide(),
@@ -319,12 +326,12 @@ private fun EndedControls(ui: Ui, hole: HoleView, onNext: () -> Unit) {
 }
 
 @Composable
-private fun SitePrompt(ui: Ui, site: SiteKind) {
-    val name = site.label
-    val text = "The $name has no position. Stand at the $name."
+private fun SitePrompt(ui: Ui, hole: HoleView, site: SiteKind) {
+    val name = hole.facts.siteName(site)
+    val text = "${name.replaceFirstChar { it.uppercase() }} has no position. Stand at $name."
     Label(text)
     Line {
-        Tap("Mark the $name", { ui.mark { markFirst(site) } }, Modifier.weight(1f), Look.PRIMARY)
+        Tap("Mark $name", { ui.mark { markFirst(site) } }, Modifier.weight(1f), Look.PRIMARY)
         Tap("Skip", { ui.run { skipPrompt(site) } })
     }
 }
@@ -341,10 +348,10 @@ fun PastHoleScreen(ui: Ui, view: PhoneView, roundId: String, holeId: String) {
     HoleFrame(
         view = view,
         hole = hole,
-        note = "Par ${hole.par} · Tee ${hole.teeName} · ${date(view.data.state(roundId)!!.round.startedAtMs)}",
+        note = hole.note(date(view.data.state(roundId)!!.round.startedAtMs)),
         onPrevious = hole.previousHole?.let { { open(it.id) } },
         onNext = hole.nextHole?.let { { open(it.id) } },
-        onName = { sheet = HoleSheet.PastTee },
+        onName = { sheet = HoleSheet.PastChoices },
         onConflict = { sheet = HoleSheet.Conflict },
         onSheet = { sheet = it },
         extra = { Tap("Scorecard", ui::back, look = Look.PLAIN) },

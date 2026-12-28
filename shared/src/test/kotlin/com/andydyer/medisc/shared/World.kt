@@ -38,10 +38,10 @@ class MemoryPhoneStore(var data: AppData = AppData(), var device: DeviceData = D
     override fun safetyCopy() = copy
 }
 
-class MemoryWatchStore(var data: WatchData? = null) : WatchStore {
-    override fun load() = data
+class MemoryWatchStore(var text: String? = null) : WatchStore {
+    override fun load() = text?.let(WatchData::fromText)
     override fun save(data: WatchData) {
-        this.data = data
+        text = data.toText()
     }
 }
 
@@ -212,14 +212,14 @@ class World(var phoneVersion: Int = 1, var watchVersion: Int = 1) {
     fun score(name: String) = record(name).play.score
 
     /** Starts a round on a new course. */
-    fun start(holes: Int = 1, tees: Int = 1, tee: String = "Main", first: Int = 1): String {
-        val courseId = phone.addCourse("West Fork", holes, tees)
-        startAgain(courseId, tee, first)
+    fun start(holes: Int = 1, tees: Int = 1, tee: String = "Main", first: Int = 1, baskets: Int = 1, basket: String = "Main"): String {
+        val courseId = phone.addCourse("West Fork", holes, baskets, tees)
+        startAgain(courseId, tee, first, basket)
         return courseId
     }
 
-    fun startAgain(courseId: String, tee: String = "Main", first: Int = 1) {
-        phone.startRound(courseId, tee, phone.view().data.course(courseId).visibleHoles[first - 1].id)
+    fun startAgain(courseId: String, tee: String = "Main", first: Int = 1, basket: String = "Main") {
+        phone.startRound(courseId, tee, basket, phone.view().data.course(courseId).visibleHoles[first - 1].id)
         deliver()
     }
 

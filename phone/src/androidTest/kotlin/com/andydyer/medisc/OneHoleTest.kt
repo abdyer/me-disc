@@ -73,6 +73,17 @@ class OneHoleTest {
         tap("In the\nbasket")
         see("Hole 1: 3 (0)")
 
+        // The player maps the two baskets, and the round still uses basket A.
+        tap("Mark basket A")
+        walkTo(42.9013)
+        tap("Hole 1")
+        tap("Mark basket B")
+        see("Par 3 · Basket A")
+        tap("Hole 1")
+        see("Mark basket A again")
+        see("Mark basket B again")
+        tap("Close")
+
         tap("Hole 2")
         screen.waitUntilDoesNotExist(hasText("Hole 1: 3 (0)"), 15_000)
         tap("Hole 2")
@@ -80,6 +91,7 @@ class OneHoleTest {
         see("Finish the round?")
         tap("Finish the round")
         see("1 of 9 holes")
+        see("Basket A")
         see("100% (1 of 1)")
     }
 }

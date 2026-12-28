@@ -46,7 +46,7 @@ data class Hole(
     val id: String,
     val name: String,
     val tees: List<Tee>,
-    val basket: Site = Site(),
+    val baskets: List<Basket>,
     val hidden: Boolean = false,
 ) {
     /** The tee of the round. If this hole has no tee with that name, the first tee. */
@@ -54,12 +54,35 @@ data class Hole(
 
     fun tee(id: String): Tee = tees.first { it.id == id }
 
+    /** The basket of the round. If this hole has no basket with that name, the first basket. */
+    fun basketNamed(name: String): Basket = baskets.firstOrNull { it.name == name } ?: baskets.first()
+
+    fun basket(id: String): Basket = baskets.first { it.id == id }
+
+    fun par(teeId: String, basketId: String): Int = tee(teeId).par(basketId)
+
+    fun site(kind: SiteKind, teeId: String, basketId: String): Site =
+        if (kind == SiteKind.BASKET) basket(basketId).site else tee(teeId).site
+
+    fun withBasket(basketId: String, change: (Basket) -> Basket) =
+        copy(baskets = baskets.map { if (it.id == basketId) change(it) else it })
+
     fun withTee(teeId: String, change: (Tee) -> Tee) =
         copy(tees = tees.map { if (it.id == teeId) change(it) else it })
 }
 
+/** Each combination of a tee and a basket has its own par. The keys of [pars] are the IDs of the baskets. */
 @Serializable
-data class Tee(val id: String, val name: String, val par: Int, val site: Site = Site())
+data class Tee(val id: String, val name: String, val pars: Map<String, Int>, val site: Site = Site()) {
+    fun par(basketId: String): Int = pars[basketId] ?: NEW_PAR
+
+    fun withPar(basketId: String, par: Int) = copy(pars = pars + (basketId to par))
+}
+
+@Serializable
+data class Basket(val id: String, val name: String, val site: Site = Site())
+
+const val NEW_PAR = 3
 
 @Serializable
 enum class SiteKind {

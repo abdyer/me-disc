@@ -85,7 +85,7 @@ class SavedDataTest {
     fun `an import refuses a newer file, a different file and a live round`() = World().run {
         playRound()
         val before = phone.view().data
-        val newer = phone.exportText().replace("\"formatVersion\":1", "\"formatVersion\":2")
+        val newer = phone.exportText().replace("\"formatVersion\":${Export.VERSION}", "\"formatVersion\":${Export.VERSION + 1}")
         assertEquals(ImportCheck.UpdateTheAppFirst, phone.checkImport(newer))
         assertEquals(ImportCheck.NotAnExport, phone.checkImport("{}"))
         assertEquals(ImportCheck.NotAnExport, phone.checkImport("not a file"))

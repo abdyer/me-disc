@@ -22,6 +22,15 @@ What are the parts of a course in the data model, and how does the player record
 
 The user confirmed this model on 2026-12-27.
 
+> **Correction on 2026-12-28: a hole has one or more named baskets.** The fact about West Fork below was wrong. West Fork has one tee and two baskets, A and B, on each hole. One tee and two baskets is the usual case for this player.
+>
+> - Each basket has a name, its current position and its earlier positions, the same as a tee.
+> - The par, the average and the best score belong to the combination of a tee and a basket.
+> - The player selects one basket for the round, and can change it on a single hole.
+> - "It moved" is for one basket that has a new position. It is not for a change to a different basket.
+>
+> Where the text below disagrees with this correction, the correction is valid. The spec has the full model.
+
 **A course is an ordered list of holes. Each hole has one or more tees and one current basket. Each round saves the tee, the par and the basket position that it used on each hole.**
 
 ### Parts of a course
@@ -42,7 +51,7 @@ A position can be absent. The hole is then playable, and the score is correct.
 - Version 1 has no layouts. A later version can add them, because each round saves the tee of each hole.
 - The player selects the tee when the round starts. The player can change it on a single hole.
 - If a course has one tee for each hole, the app names it "Main" and does not ask the player to select a tee.
-- West Fork has two tees on each hole, A (green) and B (orange). The user confirmed this.
+- ~~West Fork has two tees on each hole, A (green) and B (orange).~~ This was wrong. Refer to the correction above.
 
 ### A new course and the first round
 

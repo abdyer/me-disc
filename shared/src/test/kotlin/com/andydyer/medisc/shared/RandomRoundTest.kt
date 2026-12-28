@@ -21,7 +21,7 @@ class RandomRoundTest {
     }
 
     private fun World.play(random: Random) {
-        start(holes = 3)
+        start(holes = 3, baskets = 2, basket = "A")
         repeat(40) {
             when (random.nextInt(12)) {
                 0 -> disconnect()
@@ -77,13 +77,15 @@ class RandomRoundTest {
     private fun correct(phone: PhoneApp, random: Random) {
         val hole = phone.view().hole!!
         val thrown = hole.throws.randomOrNull(random)?.id
-        when (random.nextInt(6)) {
+        when (random.nextInt(8)) {
             0 -> phone.addThrow(hole.roundId, hole.holeId, thrown)
             1 -> thrown?.let { phone.removeThrow(hole.roundId, hole.holeId, it) }
             2 -> thrown?.let { phone.moveLie(hole.roundId, hole.holeId, it, 38.0, -97.0) }
             3 -> thrown?.let { phone.setPenalty(hole.roundId, hole.holeId, it, PenaltyReason.OB, false) }
             4 -> phone.markAgain(SiteKind.BASKET, MarkedAgain.entries.drop(1).random(random))
             5 -> phone.nextHole()
+            6 -> phone.setBasket(hole.roundId, hole.holeId, hole.facts.hole.baskets.random(random).id)
+            7 -> phone.markFirst(SiteKind.BASKET, hole.facts.hole.baskets.random(random).id)
         }
     }
 }

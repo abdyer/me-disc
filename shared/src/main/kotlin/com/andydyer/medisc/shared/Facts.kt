@@ -37,11 +37,12 @@ data class ThrowFacts(
 /** The facts of one hole. They come from the throws and the positions of the tee and the basket. */
 class HoleFacts(val hole: Hole, val play: HolePlay) {
     val tee: Tee = hole.tee(play.setup.teeId)
+    val basket: Basket = hole.basket(play.setup.basketId)
     val par get() = play.setup.par
     val score get() = play.score
     val ended get() = play.ended
     val teePosition: Position? = tee.site.usedBy(play.setup.teePositionId)
-    val basketPosition: Position? = hole.basket.usedBy(play.setup.basketPositionId)
+    val basketPosition: Position? = basket.site.usedBy(play.setup.basketPositionId)
 
     fun position(site: SiteKind) = if (site == SiteKind.TEE) teePosition else basketPosition
     val throws: List<ThrowFacts> = play.throws.mapIndexed(::facts)

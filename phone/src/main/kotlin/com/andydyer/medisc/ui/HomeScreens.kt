@@ -25,6 +25,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.andydyer.medisc.R
 import com.andydyer.medisc.shared.Course
+import com.andydyer.medisc.shared.Hole
+import com.andydyer.medisc.shared.SiteKind
+import com.andydyer.medisc.shared.siteName
 import com.andydyer.medisc.shared.PhoneView
 import com.andydyer.medisc.shared.Round
 import com.andydyer.medisc.shared.SavedMessage
@@ -151,18 +154,36 @@ private fun CourseCard(ui: Ui, view: PhoneView, course: Course) {
     })
 }
 
-/** A choice between tee names. Many names do not have space in one row. */
+/** A choice between the names of tees or baskets. Many names do not have space in one row. */
 @Composable
-fun TeeChoice(names: List<String>, selected: String, onSelect: (String) -> Unit) {
-    if (names.size <= 3) Choice(names, selected, { "Tee $it" }, Modifier.wide(), onSelect)
-    else Chips { names.forEach { name -> Chip("Tee $name", name == selected) { onSelect(name) } } }
+fun NameChoice(site: SiteKind, names: List<String>, selected: String, onSelect: (String) -> Unit) {
+    val word = if (site == SiteKind.TEE) "Tee" else "Basket"
+    if (names.size <= 3) Choice(names, selected, { "$word $it" }, Modifier.wide(), onSelect)
+    else Chips { names.forEach { name -> Chip("$word $name", name == selected) { onSelect(name) } } }
 }
 
-/** The tee name of a round, or all of them if the player changed the tee on a hole. */
-fun PhoneView.teeNames(round: Round): String {
+fun List<Hole>.teeNames() = flatMap { hole -> hole.tees.map { it.name } }.distinct()
+
+fun List<Hole>.basketNames() = flatMap { hole -> hole.baskets.map { it.name } }.distinct()
+
+/** The names of the tees or the baskets of a round. The most frequent name is first. */
+private fun PhoneView.namesOf(round: Round, site: SiteKind): List<String> {
     val course = data.course(round.courseId)
-    return round.holes.map { course.hole(it.holeId).tee(it.play.setup.teeId).name }
-        .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.joinToString(" and ") { it.key }
+    return round.holes.map { record ->
+        val hole = course.hole(record.holeId)
+        val setup = record.play.setup
+        if (site == SiteKind.TEE) hole.tee(setup.teeId).name else hole.basket(setup.basketId).name
+    }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+}
+
+/** The date, and the tee and the basket if the course has a choice. For example "Dec 28, 2026 · Basket A". */
+fun PhoneView.roundNote(round: Round): String {
+    val holes = data.course(round.courseId).holes
+    return listOfNotNull(
+        date(round.startedAtMs),
+        "Tee ${namesOf(round, SiteKind.TEE).joinToString(" and ")}".takeIf { holes.teeNames().size > 1 },
+        "Basket ${namesOf(round, SiteKind.BASKET).joinToString(" and ")}".takeIf { holes.basketNames().size > 1 },
+    ).joinToString(" · ")
 }
 
 @Composable
@@ -171,7 +192,7 @@ fun RoundCard(ui: Ui, view: PhoneView, round: Round) {
     val total = state.total()
     val part = if (total.endedHoles < total.holes) " · ${total.endedHoles} of ${total.holes} holes" else ""
     ItemCard(
-        state.course.name, "${date(round.startedAtMs)} · Tee ${view.teeNames(round)}$part",
+        state.course.name, "${view.roundNote(round)}$part",
         { ui.open(Screen.Summary(round.id)) },
         trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -193,6 +214,8 @@ fun AllRoundsScreen(ui: Ui, view: PhoneView) = Page("Rounds", ui::back) {
 fun NewCourseScreen(ui: Ui) {
     var name by rememberSaveable { mutableStateOf("") }
     var holes by rememberSaveable { mutableIntStateOf(18) }
+    // One tee and two baskets is the usual course.
+    var baskets by rememberSaveable { mutableIntStateOf(2) }
     var tees by rememberSaveable { mutableIntStateOf(1) }
     Page("New course", ui::back) {
         OutlinedTextField(
@@ -210,16 +233,18 @@ fun NewCourseScreen(ui: Ui) {
             Tap("9 holes", { holes = 9 }, Modifier.weight(1f))
             Tap("18 holes", { holes = 18 }, Modifier.weight(1f))
         }
+        val texts = listOf("One", "Two: A, B", "Three: A, B, C")
+        Label("Baskets on each hole")
+        Choice(listOf(1, 2, 3), baskets, { texts[it - 1] }, Modifier.wide()) { baskets = it }
         Label("Tees on each hole")
-        val teeTexts = listOf("One", "Two: A, B", "Three: A, B, C")
-        Choice(listOf(1, 2, 3), tees, { teeTexts[it - 1] }, Modifier.wide()) { tees = it }
+        Choice(listOf(1, 2, 3), tees, { texts[it - 1] }, Modifier.wide()) { tees = it }
         Tap(
             "Add the course",
-            { ui.ask({ addCourse(name, holes, tees) }) { ui.only(Screen.StartRound(it)) } },
+            { ui.ask({ addCourse(name, holes, baskets, tees) }) { ui.only(Screen.StartRound(it)) } },
             Modifier.wide(), Look.PRIMARY, enabled = name.isNotBlank(), height = 60.dp,
         )
         Small(
-            "The holes get the names 1 to $holes, and each tee has par 3. You can change this later. " +
+            "The holes get the names 1 to $holes, and each hole has par 3. You can change this later. " +
                 "You mark the tees and the baskets when you play.",
         )
     }
@@ -229,25 +254,34 @@ fun NewCourseScreen(ui: Ui) {
 fun StartRoundScreen(ui: Ui, view: PhoneView, courseId: String) {
     val course = view.data.course(courseId)
     val holes = course.visibleHoles
-    val teeNames = holes.flatMap { hole -> hole.tees.map { it.name } }.distinct()
-    val lastTee = view.data.rounds.lastOrNull { it.courseId == courseId }?.let { view.teeNames(it).substringBefore(" and ") }
-    var tee by rememberSaveable { mutableStateOf(lastTee?.takeIf { it in teeNames } ?: teeNames.first()) }
+    val teeNames = holes.teeNames()
+    val basketNames = holes.basketNames()
+    val lastRound = view.data.rounds.lastOrNull { it.courseId == courseId }
+    fun first(site: SiteKind, names: List<String>) =
+        lastRound?.let { view.namesOf(it, site).first() }?.takeIf { it in names } ?: names.first()
+    var tee by rememberSaveable { mutableStateOf(first(SiteKind.TEE, teeNames)) }
+    var basket by rememberSaveable { mutableStateOf(first(SiteKind.BASKET, basketNames)) }
     var first by rememberSaveable { mutableIntStateOf(0) }
     if (first >= holes.size) first = 0
     val editable = view.live == null
     Page(course.name, ui::back, action = {
         if (editable) Tap("Edit", { ui.open(Screen.EditCourse(courseId)) }, look = Look.TEXT)
     }) {
-        val mapped = holes.count { hole -> hole.basket.current != null && hole.tees.any { it.site.current != null } }
+        val mapped = holes.count { hole -> hole.basketNamed(basket).site.current != null && hole.teeNamed(tee).site.current != null }
         val positions = when (mapped) {
             holes.size -> "all have positions"
             0 -> "no positions yet. You mark the tees and the baskets when you play."
             else -> "$mapped have positions"
         }
         Small("${count(holes.size, "hole")} · $positions")
+        if (basketNames.size > 1) {
+            Label("Basket for the round")
+            NameChoice(SiteKind.BASKET, basketNames, basket) { basket = it }
+            Small("You can change the basket on each hole.")
+        }
         if (teeNames.size > 1) {
             Label("Tee for the round")
-            TeeChoice(teeNames, tee) { tee = it }
+            NameChoice(SiteKind.TEE, teeNames, tee) { tee = it }
             Small("You can change the tee on each hole.")
         }
         Label("First hole")
@@ -259,7 +293,7 @@ fun StartRoundScreen(ui: Ui, view: PhoneView, courseId: String) {
         if (first > 0) Small("The round ends after hole ${holes[first - 1].name}.")
         Tap(
             "Start the round",
-            { ui.ask({ startRound(courseId, tee, holes[first].id) }) { ui.only(Screen.Live) } },
+            { ui.ask({ startRound(courseId, tee, basket, holes[first].id) }) { ui.only(Screen.Live) } },
             Modifier.wide().padding(top = 14.dp), Look.PRIMARY, enabled = editable, height = 84.dp,
         )
         if (!view.watchConnected) SignText("no watch")
@@ -282,10 +316,17 @@ fun EditCourseScreen(ui: Ui, view: PhoneView, courseId: String) {
                     Tap("Show again", { ui.run { showHole(courseId, hole.id) } }, look = Look.TEXT)
                 }
             } else {
-                val absent = listOfNotNull("no basket position".takeIf { hole.basket.current == null }) +
-                    hole.tees.filter { it.site.current == null }.map { "no position for tee ${it.name}" }
-                val pars = hole.tees.joinToString(" · ") { "${it.name}: par ${it.par}" }
-                val positions = if (absent.isEmpty()) "all positions marked" else absent.joinToString()
+                val absent = hole.tees.filter { it.site.current == null }.map { hole.siteName(SiteKind.TEE, it.id, "") } +
+                    hole.baskets.filter { it.site.current == null }.map { hole.siteName(SiteKind.BASKET, "", it.id) }
+                val pars = hole.tees.flatMap { tee ->
+                    hole.baskets.map { basket ->
+                        val names = listOfNotNull(
+                            "tee ${tee.name}".takeIf { hole.tees.size > 1 }, "basket ${basket.name}".takeIf { hole.baskets.size > 1 },
+                        )
+                        (names + "par ${tee.par(basket.id)}").joinToString(" ")
+                    }
+                }.joinToString(" · ").replaceFirstChar { it.uppercase() }
+                val positions = if (absent.isEmpty()) "All positions marked" else "No position for ${absent.joinToString()}"
                 ItemCard("Hole ${hole.name}", "$pars\n$positions", { ui.open(Screen.EditHole(courseId, hole.id)) })
             }
         }
@@ -296,7 +337,9 @@ fun EditCourseScreen(ui: Ui, view: PhoneView, courseId: String) {
 private sealed interface HoleEdit {
     data object RenameHole : HoleEdit
     data class RenameTee(val teeId: String, val name: String) : HoleEdit
+    data class RenameBasket(val basketId: String, val name: String) : HoleEdit
     data object AddTee : HoleEdit
+    data object AddBasket : HoleEdit
     data class AddHole(val after: Boolean) : HoleEdit
 }
 
@@ -313,17 +356,32 @@ fun EditHoleScreen(ui: Ui, view: PhoneView, courseId: String, holeId: String) {
                     Text("Tee ${tee.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Tap("Rename", { edit = HoleEdit.RenameTee(tee.id, tee.name) }, look = Look.TEXT)
                 }
+                Small(if (tee.site.current == null) "No position" else "Position marked")
+            }
+        }
+        hole.baskets.forEach { basket ->
+            Panel(null) {
                 Line {
-                    Small(if (tee.site.current == null) "No position" else "Position marked", Modifier.weight(1f))
-                    Text("Par")
-                    fun par(change: Int) = ui.run { changePar(courseId, holeId, tee.id, tee.par + change) }
-                    Stepper("${tee.par}", { par(-1) }, { par(1) }, "par of tee ${tee.name}", minusEnabled = tee.par > 1)
+                    Text("Basket ${basket.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Tap("Rename", { edit = HoleEdit.RenameBasket(basket.id, basket.name) }, look = Look.TEXT)
+                }
+                Small(if (basket.site.current == null) "No position" else "Position marked")
+                hole.tees.forEach { tee ->
+                    val par = tee.par(basket.id)
+                    val name = if (hole.tees.size > 1) "Par from tee ${tee.name}" else "Par"
+                    fun change(by: Int) = ui.run { changePar(courseId, holeId, tee.id, basket.id, par + by) }
+                    Line {
+                        Text(name, Modifier.weight(1f))
+                        Stepper("$par", { change(-1) }, { change(1) }, "$name to basket ${basket.name}", minusEnabled = par > 1)
+                    }
                 }
             }
         }
-        Tap("Add a tee", { edit = HoleEdit.AddTee }, Modifier.wide(), Look.TEXT, icon = R.drawable.ic_add)
-        val basket = if (hole.basket.current == null) "no position" else "position marked"
-        Small("Basket: $basket. You mark a tee or a basket only during a round, at its place.")
+        Line {
+            Tap("Add a basket", { edit = HoleEdit.AddBasket }, Modifier.weight(1f), Look.TEXT, icon = R.drawable.ic_add)
+            Tap("Add a tee", { edit = HoleEdit.AddTee }, Modifier.weight(1f), Look.TEXT, icon = R.drawable.ic_add)
+        }
+        Small("You mark a tee or a basket only during a round, at its place.")
         Line {
             Tap("Add a hole before", { edit = HoleEdit.AddHole(after = false) }, Modifier.weight(1f))
             Tap("Add a hole after", { edit = HoleEdit.AddHole(after = true) }, Modifier.weight(1f))
@@ -339,6 +397,9 @@ fun EditHoleScreen(ui: Ui, view: PhoneView, courseId: String, holeId: String) {
         null -> Unit
         HoleEdit.RenameHole -> NameSheet("Name of the hole", hole.name, close) { ui.run { renameHole(courseId, holeId, it) } }
         is HoleEdit.RenameTee -> NameSheet("Name of the tee", open.name, close) { ui.run { renameTee(courseId, holeId, open.teeId, it) } }
+        is HoleEdit.RenameBasket ->
+            NameSheet("Name of the basket", open.name, close) { ui.run { renameBasket(courseId, holeId, open.basketId, it) } }
+        HoleEdit.AddBasket -> NewBasketSheet(hole, close) { ui.run { addBasket(courseId, holeId, it) } }
         HoleEdit.AddTee -> NewTeeSheet(hole, close) { ui.run { addTee(courseId, holeId, it) } }
         is HoleEdit.AddHole -> {
             val place = if (open.after) "after" else "before"
@@ -351,10 +412,13 @@ fun EditHoleScreen(ui: Ui, view: PhoneView, courseId: String, holeId: String) {
 }
 
 @Composable
-fun NewTeeSheet(hole: com.andydyer.medisc.shared.Hole, onClose: () -> Unit, button: String = "Add the tee", onAdd: (String) -> Unit) {
-    val first = hole.tees.first()
-    NameSheet(
-        "New tee on hole ${hole.name}", "", onClose,
-        note = "The par starts as ${first.par}, the par of tee ${first.name}.", button = button, onSave = onAdd,
-    )
-}
+fun NewTeeSheet(hole: Hole, onClose: () -> Unit, button: String = "Add the tee", onAdd: (String) -> Unit) = NameSheet(
+    "New tee on hole ${hole.name}", "", onClose,
+    note = "The par starts as the par of tee ${hole.tees.first().name}.", button = button, onSave = onAdd,
+)
+
+@Composable
+fun NewBasketSheet(hole: Hole, onClose: () -> Unit, button: String = "Add the basket", onAdd: (String) -> Unit) = NameSheet(
+    "New basket on hole ${hole.name}", "", onClose,
+    note = "The par starts as the par of basket ${hole.baskets.first().name}.", button = button, onSave = onAdd,
+)

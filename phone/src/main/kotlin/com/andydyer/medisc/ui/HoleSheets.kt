@@ -40,8 +40,10 @@ import com.andydyer.medisc.shared.Source
 import com.andydyer.medisc.shared.ThrowFacts
 import com.andydyer.medisc.shared.VersionSummary
 import com.andydyer.medisc.shared.Zone
+import com.andydyer.medisc.shared.choices
 import com.andydyer.medisc.shared.label
 import com.andydyer.medisc.shared.metersToFeet
+import com.andydyer.medisc.shared.siteName
 
 @Composable
 fun HoleSheets(ui: Ui, view: PhoneView, hole: HoleView, sheet: HoleSheet?, onSheet: (HoleSheet?) -> Unit) {
@@ -71,22 +73,69 @@ fun HoleSheets(ui: Ui, view: PhoneView, hole: HoleView, sheet: HoleSheet?, onShe
             if (shown != null && thrown != null) ThrowDetails(ui, shown, thrown, onSheet)
             else if (shown != null) ThrowList(ui, shown, onSheet)
         }
-        is HoleSheet.MarkAgain -> MarkAgainSheet(ui, hole.holeId, sheet.site, close)
+        is HoleSheet.MarkAgain -> MarkAgainSheet(ui, hole, sheet, close)
         HoleSheet.NewTee -> NewTeeSheet(hole.facts.hole, close, button = "Add and use this tee") { name ->
             val courseId = view.live!!.course.id
             ui.run { setTee(hole.roundId, hole.holeId, addTee(courseId, hole.holeId, name)) }
         }
+        HoleSheet.NewBasket -> NewBasketSheet(hole.facts.hole, close, button = "Add and use this basket") { name ->
+            val courseId = view.live!!.course.id
+            ui.run { setBasket(hole.roundId, hole.holeId, addBasket(courseId, hole.holeId, name)) }
+        }
         HoleSheet.Finish -> FinishSheet(ui, view, close)
         HoleSheet.Conflict -> hole.conflict?.let { ConflictSheet(ui, hole, it, close) }
-        HoleSheet.PastTee -> Sheet(close) {
+        HoleSheet.PastChoices -> Sheet(close) {
             SheetTitle("Hole ${hole.name}") { Tap("Close", close, look = Look.TEXT) }
-            Label("Tee that you used")
-            Chips {
-                hole.facts.hole.tees.forEach { tee ->
-                    Chip(tee.name, tee.id == hole.facts.tee.id) { ui.run { setTee(hole.roundId, hole.holeId, tee.id) } }
-                }
+            if (hole.facts.hole.baskets.size > 1) {
+                Label("Basket that you used")
+                Chips { BasketChips(ui, hole) }
             }
-            Small("The hole uses the par and the position of this tee.")
+            if (hole.facts.hole.tees.size > 1) {
+                Label("Tee that you used")
+                Chips { TeeChips(ui, hole) }
+            }
+            Small(
+                if (hole.facts.choices.isEmpty()) "This hole has one tee and one basket. You can add more when you edit the course."
+                else "The hole uses the par and the positions of your choice.",
+            )
+        }
+    }
+}
+
+@Composable
+private fun BasketChips(ui: Ui, hole: HoleView) = hole.facts.hole.baskets.forEach { basket ->
+    Chip(basket.name, basket.id == hole.facts.basket.id) { ui.run { setBasket(hole.roundId, hole.holeId, basket.id) } }
+}
+
+@Composable
+private fun TeeChips(ui: Ui, hole: HoleView) = hole.facts.hole.tees.forEach { tee ->
+    Chip(tee.name, tee.id == hole.facts.tee.id) { ui.run { setTee(hole.roundId, hole.holeId, tee.id) } }
+}
+
+@Composable
+private fun NewChip(text: String, onClick: () -> Unit) =
+    AssistChip(onClick, { Text(text) }, leadingIcon = { Icon(painterResource(R.drawable.ic_add), null) })
+
+/** One button for each tee and each basket, also for those that the player does not use on this hole. */
+@Composable
+private fun MarkButtons(ui: Ui, hole: HoleView, onSheet: (HoleSheet?) -> Unit) {
+    val facts = hole.facts
+    val sites = facts.hole.tees.map { SiteKind.TEE to it.id } + facts.hole.baskets.map { SiteKind.BASKET to it.id }
+    sites.chunked(2).forEach { row ->
+        Line {
+            row.forEach { (site, id) ->
+                val name = facts.hole.siteName(site, id, id)
+                val used = id == facts.tee.id || id == facts.basket.id
+                val position = if (used) facts.position(site) else facts.hole.site(site, id, id).current
+                Tap(if (position == null) "Mark $name" else "Mark $name again", {
+                    if (position == null) {
+                        ui.mark { onHole(hole.holeId) { markFirst(site, id) } }
+                        onSheet(null)
+                    } else {
+                        onSheet(HoleSheet.MarkAgain(site, id))
+                    }
+                }, Modifier.weight(1f))
+            }
         }
     }
 }
@@ -117,33 +166,29 @@ private fun PenaltySheet(ui: Ui, holeId: String, onSheet: (HoleSheet?) -> Unit) 
 private fun HoleMenu(ui: Ui, view: PhoneView, hole: HoleView, onSheet: (HoleSheet?) -> Unit) = Sheet({ onSheet(null) }) {
     val live = view.live ?: return@Sheet
     SheetTitle("Hole ${hole.name}") { Tap("Close", { onSheet(null) }, look = Look.TEXT) }
-    Label("Tee")
+    // Most holes have one tee and more than one basket.
+    val manyTees = hole.facts.hole.tees.size > 1
+    Label("Basket")
     Chips {
-        hole.facts.hole.tees.forEach { tee ->
-            Chip(tee.name, tee.id == hole.facts.tee.id) { ui.run { setTee(hole.roundId, hole.holeId, tee.id) } }
+        BasketChips(ui, hole)
+        NewChip("New basket") { onSheet(HoleSheet.NewBasket) }
+        if (!manyTees) NewChip("New tee") { onSheet(HoleSheet.NewTee) }
+    }
+    if (manyTees) {
+        Label("Tee")
+        Chips {
+            TeeChips(ui, hole)
+            NewChip("New tee") { onSheet(HoleSheet.NewTee) }
         }
-        AssistChip({ onSheet(HoleSheet.NewTee) }, { Text("New tee") }, leadingIcon = { Icon(painterResource(R.drawable.ic_add), null) })
     }
     Line {
-        Text("Par of tee ${hole.teeName}", Modifier.weight(1f))
+        Text((listOf("Par") + hole.facts.choices).joinToString(" · "), Modifier.weight(1f))
         Stepper("${hole.par}", { ui.run { onHole(hole.holeId) { setPar(hole.par - 1) } } }, { ui.run { onHole(hole.holeId) { setPar(hole.par + 1) } } }, "par", minusEnabled = hole.par > 1)
     }
-    Line {
-        SiteKind.entries.forEach { site ->
-            val name = site.label
-            val position = hole.facts.position(site)
-            Tap(if (position == null) "Mark the $name" else "Mark the $name again", {
-                if (position == null) {
-                    ui.mark { onHole(hole.holeId) { markFirst(site) } }
-                    onSheet(null)
-                } else {
-                    onSheet(HoleSheet.MarkAgain(site))
-                }
-            }, Modifier.weight(1f))
-        }
-    }
-    view.holeStats(hole.holeId, hole.facts.tee.id)?.let {
-        Text("Your average from tee ${hole.teeName}: ${average(it.average)} · Best: ${it.best} (${count(it.rounds, "round")})")
+    MarkButtons(ui, hole, onSheet)
+    view.holeStats(hole.holeId, hole.facts.tee.id, hole.facts.basket.id)?.let {
+        val title = (listOf("Your average") + hole.facts.choices).joinToString(" · ")
+        Text("$title: ${average(it.average)} · Best: ${it.best} (${count(it.rounds, "round")})")
     }
     Label("Go to a hole")
     live.round.holes.chunked(6).forEach { row ->
@@ -164,15 +209,17 @@ private fun HoleMenu(ui: Ui, view: PhoneView, hole: HoleView, onSheet: (HoleShee
 }
 
 @Composable
-private fun MarkAgainSheet(ui: Ui, holeId: String, site: SiteKind, onClose: () -> Unit) = Sheet(onClose) {
-    val name = site.label
+private fun MarkAgainSheet(ui: Ui, hole: HoleView, sheet: HoleSheet.MarkAgain, onClose: () -> Unit) = Sheet(onClose) {
+    val holeId = hole.holeId
+    val (site, siteId) = sheet
+    val name = hole.facts.hole.siteName(site, siteId, siteId)
     var distance by remember { mutableStateOf<Double?>(null) }
-    androidx.compose.runtime.LaunchedEffect(site) { ui.ask({ distanceFromMark(site) }) { distance = it } }
-    SheetTitle("The $name has a position. Why do you mark it again?")
+    androidx.compose.runtime.LaunchedEffect(sheet) { ui.ask({ distanceFromMark(site, siteId) }) { distance = it } }
+    SheetTitle("${name.replaceFirstChar { it.uppercase() }} has a position. Why do you mark it again?")
     distance?.let { Text("The new mark is ${feet(it)} from the old one.") }
-    Tap("It moved", { ui.mark { onHole(holeId) { markAgain(site, MarkedAgain.IT_MOVED) } }; onClose() }, Modifier.wide(), Look.PRIMARY, height = 60.dp)
+    Tap("It moved", { ui.mark { onHole(holeId) { markAgain(site, MarkedAgain.IT_MOVED, siteId) } }; onClose() }, Modifier.wide(), Look.PRIMARY, height = 60.dp)
     Small("Old rounds keep the old position.")
-    Tap("Correct the position", { ui.mark { onHole(holeId) { markAgain(site, MarkedAgain.CORRECT_THE_POSITION) } }; onClose() }, Modifier.wide(), height = 60.dp)
+    Tap("Correct the position", { ui.mark { onHole(holeId) { markAgain(site, MarkedAgain.CORRECT_THE_POSITION, siteId) } }; onClose() }, Modifier.wide(), height = 60.dp)
     Small("The old mark was wrong. The app calculates the distances again in all rounds that used it.")
     Tap("Cancel", onClose, Modifier.wide(), Look.TEXT)
 }

@@ -52,9 +52,10 @@ class OneHoleTest {
             override fun dayOf(timeMs: Long) = timeMs / 86_400_000
         }
         val phone = PhoneApp(BuildConfig.VERSION_CODE, store, link, clock, { "phone${++ids}" }, { })
-        val courseId = phone.addCourse("Test course", holes = 9, teesPerHole = 1)
+        val courseId = phone.addCourse("Test course", holes = 9, basketsPerHole = 2, teesPerHole = 1)
         val course = phone.view().data.courses.single { it.id == courseId }
-        phone.startRound(courseId, course.holes.first().tees.first().name, course.holes.first().id)
+        val first = course.holes.first()
+        phone.startRound(courseId, first.tees.first().name, first.baskets.first().name, first.id)
         return last
     }
 
@@ -94,6 +95,7 @@ class OneHoleTest {
         see("Finding GPS…")
         startTestGps()
 
+        see("Hole 1 · A · Par 3")
         tap("Mark the tee")
         walkTo(42.9007)
         tap("Mark")
@@ -106,7 +108,7 @@ class OneHoleTest {
         tap("Score 2\nmore")
         tap("In the basket")
         // The basket has no position, thus the watch asks for it after the last throw.
-        tap("Mark the basket")
+        tap("Mark basket A")
         see("Par")
         tap("Hole 2 ›")
         see("Hole 2")

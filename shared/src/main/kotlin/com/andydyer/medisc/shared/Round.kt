@@ -147,7 +147,7 @@ data class RoundState(val course: Course, val round: Round) {
     /** True if a device sends the first mark of a tee or a basket that already has a position. */
     fun isSecondFirstMark(holeId: String, act: Act): Boolean =
         act is Act.MarkSite && act.how == MarkedAgain.FIRST_MARK &&
-            course.hole(holeId).site(act.site, act.teeId).positions.isNotEmpty()
+            course.hole(holeId).site(act.site, act.teeId, act.basketId).positions.isNotEmpty()
 
     private fun Action.isUnseen(seenPhoneChange: Int) =
         device == Device.PHONE && change && phoneChange > seenPhoneChange
@@ -189,7 +189,7 @@ data class RoundState(val course: Course, val round: Round) {
                     else -> site.add(act.position)
                 }
             }
-            is Act.SetPar -> hole.withTee(act.teeId) { it.copy(par = act.par) }
+            is Act.SetPar -> hole.withTee(act.teeId) { it.withPar(act.basketId, act.par) }
             is Act.Undo -> {
                 val target = before.firstOrNull { it.id == act.actionId }?.act
                 val again = before.any { (it.act as? Act.Undo)?.actionId == act.actionId }
@@ -202,7 +202,7 @@ data class RoundState(val course: Course, val round: Round) {
 }
 
 private fun Hole.withSite(act: Act.MarkSite, change: (Site) -> Site): Hole = when (act.site) {
-    SiteKind.BASKET -> copy(basket = change(basket))
+    SiteKind.BASKET -> withBasket(act.basketId) { it.copy(site = change(it.site)) }
     SiteKind.TEE -> withTee(act.teeId) { it.copy(site = change(it.site)) }
 }
 
@@ -215,8 +215,6 @@ private fun Hole.withReversed(act: Act?): Hole = when (act) {
             else -> site
         }
     }
-    is Act.SetPar -> withTee(act.teeId) { if (it.par == act.par) it.copy(par = act.before) else it }
+    is Act.SetPar -> withTee(act.teeId) { if (it.par(act.basketId) == act.par) it.withPar(act.basketId, act.before) else it }
     else -> this
 }
-
-fun Hole.site(kind: SiteKind, teeId: String): Site = if (kind == SiteKind.BASKET) basket else tee(teeId).site

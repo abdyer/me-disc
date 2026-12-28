@@ -26,7 +26,7 @@ I record the tees and the baskets when I play a course for the first time. Later
 
 ### Courses
 
-1. As a player, I want to add a course with its name, its number of holes and its number of tees on each hole, so that I can play it immediately.
+1. As a player, I want to add a course with its name, its number of holes, and its number of baskets and tees on each hole, so that I can play it immediately.
 2. As a player, I want to play a course that has no positions, so that the first round needs no preparation.
 3. As a player, I want the app to show "Mark the tee" before my first throw on a hole with no tee position, so that I record the tee during play.
 4. As a player, I want the app to show "Mark the basket" after I end a hole with no basket position, so that I record the basket while I stand at it.
@@ -35,20 +35,20 @@ I record the tees and the baskets when I play a course for the first time. Later
 7. As a player, I want to mark a tee or a basket again and select "It moved", so that new rounds use the new position and old rounds keep the old one.
 8. As a player, I want to mark a tee or a basket again and select "Correct the position", so that a bad mark is corrected in all rounds that used it.
 9. As a player, I want to reverse a second mark with Undo, so that a wrong tap does not damage the course.
-10. As a player, I want more than one tee on a hole, each with its own name and par, so that I can play the A and B tees at West Fork.
+10. As a player, I want more than one basket on a hole, each with its own name and par, so that I can play the A and B baskets at West Fork. I also want more than one tee, but fewer courses need this.
 11. As a player, I want to change a par with + and −, so that the course agrees with the sign at the tee.
 12. As a player, I want old rounds to keep the par that they used, so that my old results do not change.
 13. As a player, I want hole names that are text, so that a hole such as "15b" has its correct name and place.
-14. As a player, I want to rename the course, a hole or a tee, so that I can correct an error.
-15. As a player, I want to add a tee or a hole, so that the app follows changes to the course.
+14. As a player, I want to rename the course, a hole, a basket or a tee, so that I can correct an error.
+15. As a player, I want to add a basket, a tee or a hole, so that the app follows changes to the course.
 16. As a player, I want to remove a hole and keep its old rounds, so that I do not lose results.
 17. As a player, I want to show a hidden hole again, so that I can reverse the removal.
 
 ### Start of a round
 
 18. As a player, I want one button for the course of my last round, so that I can start quickly.
-19. As a player, I want to select the tee for the round, so that the par and the distances are correct.
-20. As a player, I want to change the tee on one hole, so that I can play a different tee there.
+19. As a player, I want to select the basket and the tee for the round, so that the par and the distances are correct.
+20. As a player, I want to change the basket or the tee on one hole, so that I can play a different one there.
 21. As a player, I want to select the first hole, so that I can start on hole 10.
 22. As a player, I want the phone to remind me to start the watch GPS, so that my marks have positions.
 23. As a player, I want one "Start GPS" tap on the watch, so that the watch is ready for the full round.
@@ -117,12 +117,12 @@ I record the tees and the baskets when I play a course for the first time. Later
 71. As a player, I want to add or remove a throw at any place in the order, so that a forgotten throw goes to its correct place.
 72. As a player, I want each correction to save immediately, with Undo, so that I do not need a "Save" step for each fact.
 73. As a player, I want to see if a position was marked or moved by hand, so that I know how reliable it is.
-74. As a player, I want to change the tee of a past hole, so that its par and distances are correct.
+74. As a player, I want to change the basket or the tee of a past hole, so that its par and distances are correct.
 75. As a player, I want to delete a round after one question, so that a test round does not change my statistics.
 
 ### Statistics
 
-76. As a player, I want the average and best score of each hole from the same tee, so that I can see my progress.
+76. As a player, I want the average and best score of each hole from the same tee to the same basket, so that I can see my progress.
 77. As a player, I want my fairway hit percentage, so that I know how good my tee throws are.
 78. As a player, I want the percentage of putts made for three ranges, so that I know which distance to practice.
 79. As a player, I want the average and longest tee throw, so that I know my distance.
@@ -170,16 +170,18 @@ Details: [Which tools do we build with, and how do you install and test the app?
 
 Details: [What is a course?](issues/05-what-is-a-course.md)
 
-- A course has a name and an ordered list of holes. A hole has a text name, one or more tees, and one current basket.
-- A new course has one, two or three tees on each hole. The names are "Main", or A and B, or A, B and C. Each tee starts with par 3. A tee that the player adds later starts with the par of the first tee.
-- The par belongs to the tee.
+- A course has a name and an ordered list of holes. A hole has a text name, one or more tees, and one or more baskets.
+- A new course has one, two or three baskets and one, two or three tees on each hole. The app suggests two baskets and one tee. The names are "Main", or A and B, or A, B and C. Each par starts as 3. A basket or a tee that the player adds later starts with the pars of the first one.
+- The par belongs to the combination of a tee and a basket.
+- The player selects one basket and one tee for the round, and can change them on each hole. The screens show a name only if there is more than one.
+- The player can mark each tee and each basket of the hole, also if the hole does not use it. This does not change the score, the par or the selection.
 - A saved position of a tee or a basket has its coordinates, source, device, GPS error and time. The model also keeps the earlier positions.
 - The source is marked, moved by hand, or imported. In version 1, a tee or a basket can only be marked. "Moved by hand" is for lies only. "Imported" is a permitted value that version 1 does not use.
-- Each round saves, for each hole, the tee, the par, the tee position and the basket position that it used.
+- Each round saves, for each hole, the tee, the basket, the par, the tee position and the basket position that it used.
 - "It moved" changes the current position for the present hole and for later rounds. "Correct the position" replaces the position in all rounds that used it. The app never calculates an average of marks.
 - A first mark also gives distances to old rounds that had no position for that tee or basket.
 - A removed hole that has old rounds becomes hidden. A removed hole with no rounds is deleted.
-- The player cannot remove a tee or change the order of the holes. There are no layouts.
+- The player cannot remove a tee or a basket, or change the order of the holes. There are no layouts.
 
 ### Rules of a throw
 
@@ -261,12 +263,12 @@ Details of each screen: [How do the phone screens look and operate?](issues/12-p
 
 - **First screen:** one page with the messages, the play button, the export reminder, the courses, the last rounds, the statistics and the settings. An empty app shows only "Add a course" and "Import a file".
 - **Live round:** the picture of the hole fills the screen, with the controls at the bottom. "In the basket" is always visible next to Mark. This is a known difference from the watch.
-- **Hole menu:** a tap on the hole name shows the tee, the par, the marks of the tee and the basket, the average and best score, all holes, and "Finish the round".
+- **Hole menu:** a tap on the hole name shows the basket, the tee, the par, the marks of each tee and each basket, the average and best score, all holes, and "Finish the round".
 - **Corrections:** the same screens operate during and after a round. Each tap saves immediately, and Undo reverses it. Only the screen to move a lie has "Save" and "Cancel".
 - **Move a lie:** the lie stays below a fixed cross, and the player moves the plain drawing. Three distances change at the same time.
 - **Round summary:** a scorecard with the statistics of the round. The same page shows each past round.
 - **If the phone stops the app:** the phone saves each tap before it shows the result. On the same day, the app opens on the same hole. On a later day, it asks if the player wants to finish or continue. The app never finishes a round by itself.
-- **Course changes** are not available during a round, except the tee, the par and the marks in the hole menu.
+- **Course changes** are not available during a round, except the basket, the tee, the par and the marks in the hole menu.
 
 ### Hole map
 
@@ -289,7 +291,7 @@ Exact definitions, the table of special conditions, and an example round: [What 
 - The putt ranges are 0–11 ft, 11–33 ft and 33–66 ft. A distance at a limit goes into the nearer range.
 - **[OPEN]** The test round shows if the suggestion of the 0–11 ft range is useful, because 11 ft can be less than the GPS error.
 - A throw with a penalty has no throw distance, and its tee throw is a fairway miss.
-- Only ended holes count in the average and best score. The app compares rounds from the same tee, with all basket positions.
+- Only ended holes count in the average and best score. The app compares rounds from the same tee to the same basket, with all positions of that basket.
 - Only finished rounds count in the statistics for all rounds. The app calculates the statistics again after each correction.
 
 ### Backup, export and import
@@ -360,7 +362,8 @@ These items are for later versions:
 - Course import, for example from OpenStreetMap, and scorecard import from UDisc.
 - Tracking of each disc.
 - Group scorecards, and a round on the watch without the phone.
-- Layouts, the removal of a tee, and a change in the order of the holes.
+- Two baskets of one hole in the same round, and a change of the basket on the watch.
+- Layouts, the removal of a tee or a basket, and a change in the order of the holes.
 - Offline maps, saved map pictures, and a share function that contains the Google map.
 - A setting for units.
 - Installation through Google Play.

@@ -22,6 +22,7 @@ import com.andydyer.medisc.shared.HoleRecord
 import com.andydyer.medisc.shared.PUTT_RANGES
 import com.andydyer.medisc.shared.PhoneView
 import com.andydyer.medisc.shared.RoundState
+import com.andydyer.medisc.shared.SiteKind
 import com.andydyer.medisc.shared.ThrowStats
 import com.andydyer.medisc.shared.label
 import com.andydyer.medisc.shared.total
@@ -35,7 +36,7 @@ fun SummaryScreen(ui: Ui, view: PhoneView, roundId: String) {
     Page(state.course.name, onBack = { ui.only(Screen.Home) }) {
         Line {
             Column(Modifier.weight(1f)) {
-                Small("${date(state.round.startedAtMs)} · Tee ${view.teeNames(state.round)}")
+                Small(view.roundNote(state.round))
                 if (total.endedHoles < total.holes) SignText("${total.endedHoles} of ${total.holes} holes")
             }
             Text("${total.score}", style = MaterialTheme.typography.displaySmall)
@@ -111,22 +112,27 @@ fun StatisticsScreen(ui: Ui, view: PhoneView) = Page("Statistics", ui::back) {
     if (view.data.courses.isEmpty()) return@Page
     var courseId by rememberSaveable { mutableStateOf(view.lastCourse!!.id) }
     val course = view.data.course(courseId)
-    val teeNames = course.holes.flatMap { hole -> hole.tees.map { it.name } }.distinct()
+    val teeNames = course.holes.teeNames()
+    val basketNames = course.holes.basketNames()
+    var chosenBasket by rememberSaveable { mutableStateOf<String?>(null) }
+    val basketName = chosenBasket?.takeIf { it in basketNames } ?: basketNames.first()
     var chosenTee by rememberSaveable { mutableStateOf<String?>(null) }
     val teeName = chosenTee?.takeIf { it in teeNames } ?: teeNames.first()
     Label("Holes")
     if (view.data.courses.size > 1) Chips {
         view.data.courses.forEach { Chip(it.name, it.id == courseId) { courseId = it.id } }
     }
-    if (teeNames.size > 1) TeeChoice(teeNames, teeName) { chosenTee = it }
+    if (basketNames.size > 1) NameChoice(SiteKind.BASKET, basketNames, basketName) { chosenBasket = it }
+    if (teeNames.size > 1) NameChoice(SiteKind.TEE, teeNames, teeName) { chosenTee = it }
     Panel(course.name) {
         TableRow("Hole", "Par", "Average", "Best", "Rounds", bold = false)
         course.holes.forEach { hole ->
             val tee = hole.tees.firstOrNull { it.name == teeName } ?: return@forEach
-            val stats = view.holeStats(hole.id, tee.id)
+            val basket = hole.baskets.firstOrNull { it.name == basketName } ?: return@forEach
+            val stats = view.holeStats(hole.id, tee.id, basket.id)
             if (hole.hidden && stats == null) return@forEach
             TableRow(
-                hole.name, "${tee.par}", stats?.average?.let(::average) ?: "–",
+                hole.name, "${tee.par(basket.id)}", stats?.average?.let(::average) ?: "–",
                 stats?.best?.toString() ?: "–", "${stats?.rounds ?: 0}", bold = true,
             )
         }

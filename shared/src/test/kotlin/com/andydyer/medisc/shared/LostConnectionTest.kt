@@ -479,4 +479,28 @@ class LostConnectionTest {
         assertEquals(2, phoneHole.score)
         assertEquals("2", watchHole.name)
     }
+
+    @Test
+    fun `the phone changes the basket while the watch has no connection`() = World().run {
+        start(baskets = 2, basket = "A")
+        val hole = phoneHole
+        val b = hole.facts.hole.baskets[1]
+        disconnect()
+        watchAt(200.0)
+        watch.mark()
+        watch.inBasket()
+        watchAt(0.0)
+        assertTrue(watch.markFirst(SiteKind.BASKET))
+        phoneAt(100.0)
+        phone.setBasket(hole.roundId, hole.holeId, b.id)
+        assertTrue(phone.markFirst(SiteKind.BASKET))
+        connect()
+        // The mark of the watch goes to basket A, and the hole uses basket B.
+        assertEquals(phone.view().live, watch.live)
+        assertEquals("B", watchHole.basketName)
+        assertEquals(2, watchHole.score)
+        assertTrue(watchHole.facts.hole.baskets.all { it.site.positions.size == 1 })
+        assertEquals(100, metersToFeet(watchHole.throws[0].lieToBasketM!!))
+        assertTrue(phone.view().device.messages.isEmpty())
+    }
 }

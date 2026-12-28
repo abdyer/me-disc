@@ -110,21 +110,37 @@ abstract class Player internal constructor(
         commit(hole.holeId, action(Act.SkipPrompt(site)))
     }
 
-    /** Marks a tee or a basket that has no position. Returns false if there is no good position. */
-    fun markFirst(site: SiteKind): Boolean = markSite(site, MarkedAgain.FIRST_MARK)
+    /**
+     * Marks a tee or a basket that has no position. Returns false if there is no good position.
+     * [siteId] is the ID of the tee or the basket. Null means the one that the player uses on this hole.
+     */
+    fun markFirst(site: SiteKind, siteId: String? = null): Boolean = markSite(site, MarkedAgain.FIRST_MARK, siteId)
 
-    protected fun markSite(site: SiteKind, how: MarkedAgain): Boolean {
+    /** The position of a tee or a basket, also if the player does not use it on this hole. */
+    protected fun HoleFacts.positionOf(site: SiteKind, siteId: String?): Position? {
+        val used = if (site == SiteKind.TEE) tee.id else basket.id
+        return if (siteId == null || siteId == used) position(site) else hole.site(site, siteId, siteId).current
+    }
+
+    protected fun markSite(site: SiteKind, how: MarkedAgain, siteId: String?): Boolean {
         val state = live ?: return false
         val holeId = shownHoleId ?: return false
         val facts = state.facts(holeId)
-        val used = facts.position(site)
+        val used = facts.positionOf(site, siteId)
         val replaced = used.takeIf { how == MarkedAgain.CORRECT_THE_POSITION }
         val position = goodPosition(replaced?.id ?: newId())
         if (position == null) {
             feel(Feedback.PROBLEM)
             return false
         }
-        val act = Act.MarkSite(site, facts.tee.id, position, how, replaced)
+        val act = Act.MarkSite(
+            site = site,
+            teeId = siteId.takeIf { site == SiteKind.TEE } ?: facts.tee.id,
+            basketId = siteId.takeIf { site == SiteKind.BASKET } ?: facts.basket.id,
+            position = position,
+            how = how,
+            replaced = replaced,
+        )
         if (state.isSecondFirstMark(holeId, act)) return false
         commit(holeId, action(act))
         feel(Feedback.SAVED)
