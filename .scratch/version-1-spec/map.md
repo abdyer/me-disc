@@ -49,6 +49,7 @@ The user made these decisions before the tickets existed. Do not ask about them 
 - [Which tools do we build with, and how do you install and test the app?](issues/07-build-tools-and-install.md) — Native Kotlin with Compose and Room 3, in three parts: `phone`, `watch` and `shared`. Both devices need API 37. One command on the Mac installs both apps with adb, without Google Play. The Android debug key signs all builds, with a copy in 1Password. Automatic tests run only on the Mac and on emulators, with recorded GPS data.
 - [How do the phone and the watch agree after a lost connection?](issues/09-phone-watch-agreement.md) — The watch saves and numbers each action, and the phone applies each one time, in order, also after the round is finished. If both devices changed the same hole and the scores are different, the app asks the player which version is correct. If the scores are the same, it uses the watch version.
 - [What is the exact definition of each statistic?](issues/10-statistic-definitions.md) — Version 1 shows the average and best score of each hole, fairway hits, putts made for three ranges (0–11, 11–33 and 33–66 ft), and the average and longest tee throw. All come from the saved throws. A throw with a penalty has no throw distance. An ended hole counts, also in an unfinished round. The app shows feet only.
+- [How do the watch screens look and operate?](issues/11-watch-screens.md) — One wide Mark band fills the center of the screen. Within 66 ft of the basket, or if the distance is not known, it shows Mark and "In the basket" after the first mark. Undo is always visible, and the crown opens a list with the other controls. A double pinch also makes a mark. One tap goes to the next hole. The design depends on the GPS test in ticket 08.
 
 ## Not yet specified
 
@@ -57,13 +58,13 @@ The user made these decisions before the tickets existed. Do not ask about them 
 - How long the Pixel 8 and the Pixel Watch 3 need to connect again, and if the "no phone" sign is reliable. Only a test on the two devices can show it.
 - If the selected library versions operate together. The first build shows it, and ticket 07 permits the newest versions that do.
 - The real size limit of the automatic backup (the Android pages say 25 MB or 2 MB), and if it restores onto a different phone.
-- How large a GPS error the app accepts as a good position, and what the watch shows when the error is larger. Ticket 08 can measure the error.
+- How large a GPS error the app accepts as a good position. Ticket 08 can measure the error.
 - What the player does if a system update changes the source of the watch position.
-- How the app moves to the next hole. Ticket 04 decided only the question that the app asks when the end tap is absent. Also, which hole each device shows when the connection returns, if the player moved to a different hole on only one device.
-- Rounds that are not standard: how the player starts on a different hole, skips a hole, or finishes a round early. Ticket 10 decided only how the statistics count an unfinished round.
+- Which hole each device shows when the connection returns, if the player moved to a different hole on only one device.
+- Rounds that are not standard: how the player starts on a different hole or finishes a round early. On the watch, the player can go to the previous or the next hole. Ticket 12 asks the user about the phone.
 - What occurs if the phone stops the app during a round.
 - What the Google map shows on the Pixel 8 without a network, and if the satellite image is sharp enough for a hole. A test needs an API key, so the user must first make a Google Cloud project with billing.
-- Use in rain, in cold weather or with gloves.
+- How frequently a wrong double pinch occurs, for example when the player holds a disc. Only a test on the real watch can show it.
 
 ## Out of scope
 

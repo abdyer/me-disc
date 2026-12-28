@@ -27,7 +27,7 @@ The user confirmed these rules on 2026-12-27.
 
 ### Actions and duplicates
 
-1. The watch saves each action before it shows the result. The actions are: mark, penalty, +, −, Undo, end tap, and the first mark of a tee or a basket.
+1. The watch saves each action before it shows the result. The actions are: mark, penalty, +, −, Undo, end tap, and the first mark of a tee or a basket. The watch also saves, numbers and sends the answers to the fairway and putt questions, but Undo ignores them. [Ticket 11](11-watch-screens.md) added these answers.
 2. Each action has a unique ID, a number, its round and its hole. The phone applies the actions of the watch in number order, and waits if a number is missing.
 3. The phone ignores an ID that it already has. The watch deletes an action only after the phone confirms that it saved it.
 4. A throw counts immediately. Its position can come later, with the ID of the mark. If the mark was reversed, the phone ignores the position.

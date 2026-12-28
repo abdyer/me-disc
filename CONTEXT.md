@@ -81,7 +81,7 @@ The one copy of the old data that the app keeps on the phone before an import re
 _Avoid_: Backup
 
 **Action**:
-One tap that changes a hole: a mark, a penalty, +, −, Undo or an end tap. The app applies each action one time.
+One tap or double pinch that changes a hole: a mark, a penalty, +, −, Undo or an end tap. The app applies each action one time.
 _Avoid_: Event, command
 
 **Waiting action**:

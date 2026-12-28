@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, TEMPORARY. Question (ticket 11): how do the watch screens look and operate?
+     Three layouts, selected with ?variant=A|B|C. No data is saved. Do not copy this code into the app. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>PROTOTYPE: me-disc watch screens</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.4 system-ui,sans-serif;background:#e9ebe6;color:#1d211b;padding:16px 16px 80px}
+h1{font-size:16px;margin-bottom:2px} h2{font-size:12px;margin:12px 0 5px;color:#555}
+main{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-top:12px}
+#side{flex:1;min-width:290px;max-width:560px}
+#side button,#bar button,.wb button{font:inherit;padding:5px 9px;border:1px solid #aab;border-radius:7px;background:#fff;color:#1d211b;cursor:pointer;margin:0 3px 5px 0}
+#side button.on{background:#1f5f3a;color:#fff;border-color:#1f5f3a}
+#stage{display:flex;flex-direction:column;align-items:center}
+#case{background:#2b2d30;border-radius:50%;padding:16px;position:relative}
+#case:after{content:"";position:absolute;right:-9px;top:44%;width:12px;height:12%;background:#777;border-radius:3px}
+#case.buzz{animation:bz .09s 5}@keyframes bz{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+#w{position:relative;overflow:hidden;border-radius:50%;background:#000;color:#fff;user-select:none;font-family:Roboto,system-ui,sans-serif;line-height:1.15}
+#w button{font:inherit;border:0;color:#fff;background:#30363b;cursor:pointer;position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0}
+#w button:active{filter:brightness(1.4)}
+#w .mk{background:#b6f09c;color:#0c2a08;font-weight:700}#w .mk.off{background:#3c4a37;color:#b9c9b2}
+#w .bk{background:#ffd166;color:#362700;font-weight:700}
+#w .pn{background:#6b2b2b}
+#w .t{position:absolute;left:0;right:0;text-align:center}
+#w .amb{color:#ffb74d}#w .dim{color:#b5bcc2}
+.list{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:28% 9%;display:flex;flex-direction:column;gap:4px}
+.list::-webkit-scrollbar{display:none}
+#w .list button{position:relative;flex:none;width:100%;height:50px;border-radius:25px;font-size:15px}
+#w .list .row{display:flex;gap:4px;flex:none}#w .list .row button{flex:1}
+#w .list .h{text-align:center;font-size:14px;padding:0 8px 4px;flex:none}
+#w .sel{outline:2px solid #8ecbff;outline-offset:-2px;background:#1d4668!important}
+.wb{margin-top:12px;text-align:center}
+#map{background:#cfdcc3;border-radius:8px;cursor:crosshair;width:150px;flex:none}
+#log{font:12px/1.45 ui-monospace,monospace;background:#fff;border-radius:7px;padding:7px;height:128px;overflow:auto}
+table{border-collapse:collapse;font-size:12px;background:#fff;width:100%}td,th{border:1px solid #ccd;padding:2px 6px;text-align:left}
+#bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:#111;color:#fff;padding:7px 12px;border-radius:30px;display:flex;gap:10px;align-items:center;white-space:nowrap;z-index:5}
+#bar button{margin:0}
+</style></head><body>
+<h1>PROTOTYPE: me-disc watch screens (ticket 11)</h1>
+<div>Click the map to walk. Then tap the watch. The mouse wheel on the watch is the crown.</div>
+<main><div id="stage"><div id="case"><div id="w"></div></div>
+<div class="wb"><button data-s="crown:-1">Crown ▲</button><button data-s="crown:1">Crown ▼</button><button data-s="pinch">Double pinch</button><button data-s="wrist">Wrist down / up</button><br>
+<button data-s="size">Watch size</button><button data-s="zoom">Zoom</button></div><div id="sz" style="font-size:12px;color:#555"></div></div>
+<div id="side"></div></main>
+<div id="bar"><button data-s="v:-1">←</button><b id="vn"></b><button data-s="v:1">→</button></div>
+<script>
+const $=q=>document.querySelector(q), NAMES={A:'One big button, crown for the list',B:'All controls on one screen',C:'The screen follows the play'};
+let V=new URLSearchParams(location.search).get('variant')||'C'; if(!NAMES[V])V='C';
+let S=228,Z=1.6,now=()=>Date.now();
+const TEE={x:100,y:310},BAS={x:120,y:40},RANGES=['0–11 ft','11–33 ft','33–66 ft','Not a putt'],REASONS=['OB','Mandatory','Lost','Re-throw','Other'];
+let E,H,cur,scr,scrollY,logs,seq,lastMark,qd,signs;
+const mkHole=(name,par,tee,basket)=>({name,par,tee,basket,T:[],ended:false,hist:[],pos:{},fair:{},putt:{},check:null,phone:null,dirty:false,skipTee:false,skipB:false});
+function reset(at){E={me:{...TEE},gps:at==='play'?'ready':'off',err:12,saver:false,phone:true,aod:false,wait:0,next:'tap',big:'approx',aodDist:'hide',split:'both',putt:'three'};
+ H=[mkHole('4',3,TEE,BAS),mkHole('5',3,null,null),mkHole('6',4,TEE,BAS)];cur=0;scr=at==='play'?'hole':'noround';scrollY=0;logs=[];seq=1;lastMark=0;qd={};}
+reset('play');
+const h=()=>H[cur], dist=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):null;
+const log=s=>{logs.unshift(new Date().toLocaleTimeString()+'  '+s);logs.length>80&&logs.pop()};
+function buzz(s){log('VIBRATION: '+s);const c=$('#case');c.classList.remove('buzz');void c.offsetWidth;c.classList.add('buzz')}
+const score=(T)=>T.reduce((n,t)=>n+1+(t.pen?1:0),0);
+const good=()=>E.gps==='ready'&&!E.saver&&E.err<=33;
+// The lie where throw i starts: {tee:true}, {id} or null (not known)
+function lie(o,i){for(let j=i-1;j>=0;j--){const t=o.T[j];if(t.end==='prev')continue;if(t.end==='unknown')return null;return o.pos[t.id]==='none'?null:{id:t.id}}return{tee:true}}
+const lpos=(o,l)=>!l?null:l.tee?o.tee:(typeof o.pos[l.id]==='object'?o.pos[l.id]:null);
+const suggest=d=>d==null||d>65.617?null:d<=11?0:d<=32.808?1:2;
+const pkey=(o,i)=>{const l=lie(o,i);return (l?(l.id||'tee'):'x')+':'+i};
+function puttOf(o,i){const l=lie(o,i);if(l&&l.tee)return null;const k=pkey(o,i),c=o.putt[k];if(c!=null)return{r:c,conf:true};const s=suggest(dist(lpos(o,l),o.basket));return s==null?null:{r:s,conf:false}}
+function question(){const o=h(),n=o.T.length;if(!n||o.ended)return null;const t=o.T[n-1];
+ if(n===1&&t.end==='here'&&!t.pen&&typeof o.pos[t.id]==='object'){const d=dist(o.pos[t.id],o.basket);if((d==null||d>65.617)&&!o.fair[t.id]&&!qd['f'+t.id])return{k:'f'+t.id,type:'fair',id:t.id}}
+ const p=puttOf(o,n),k='p'+pkey(o,n);if(p&&!p.conf&&!qd[k])return{k,type:'putt',r:p.r,key:pkey(o,n)};return null}
+function act(name){const o=h();o.hist.push(JSON.stringify({T:o.T,ended:o.ended,tee:o.tee,basket:o.basket}));sent(name)}
+function sent(name){const o=h();if(!E.phone){E.wait++;o.dirty=true}log(name+(E.phone?' (sent to the phone)':' (waiting action)'))}
+function find(id,what){const o=h();if(good()){o.pos[id]={...E.me};return}o.pos[id]='wait';const end=now()+10000;
+ const iv=setInterval(()=>{if(good()){o.pos[id]={...E.me};clearInterval(iv);log('Position found for '+what)}else if(now()>end){o.pos[id]='none';clearInterval(iv);buzz('two long. '+what+' has no position (unplaced throw)')}draw()},250)}
+function mark(){const o=h();if(o.ended)return;if(now()-lastMark<5000){log('Mark ignored: less than 5 seconds after the last mark');return}
+ act('Mark');lastMark=now();const id=seq++;o.T.push({id,end:'here'});buzz('one short. Mark saved');find(id,'throw '+o.T.length)}
+function penalty(r,end){act('Penalty '+r+', '+(end==='here'?'Here':'Previous lie'));const o=h(),id=seq++;o.T.push({id,end,pen:r});buzz('one short. Penalty saved');if(end==='here')find(id,'throw '+o.T.length)}
+function basket(){const o=h();if(o.ended)return;act('In the basket');o.T.push({id:seq++,end:'basket'});o.ended=true;o.endAt=now();buzz('two short. Hole ended')}
+function plus(){const o=h();act('+');const t={id:seq++,end:'unknown'};o.ended?o.T.splice(-1,0,t):o.T.push(t);buzz('one short')}
+function minus(){const o=h(),i=o.T.length-1-(o.ended?1:0);if(i<0){log('− ignored: there is no throw to remove');return}act('−');if(o.T[i].pen)delete o.T[i].pen;else o.T.splice(i,1);buzz('one short')}
+function undo(){const o=h();if(!o.hist.length){log('Undo ignored: the hole has no action');return}Object.assign(o,JSON.parse(o.hist.pop()));lastMark=0;sent('Undo');buzz('one short')}
+function go(d){const n=cur+d;if(n<0)return;if(n>=H.length){scr='done';return}cur=n;scr='hole';scrollY=0;log('Hole '+h().name);if(d>0)E.me={...TEE}}
+function next(){const o=h();if(o.T.length&&!o.ended){scr='askend'}else go(1)}
+function firstMark(w){if(!good()){log('No good position. Try again');buzz('two long. No good position');return}act('Mark the '+w);h()[w]={...E.me};buzz('one short. '+w+' saved')}
+function phoneAdd(){const o=h();if(E.phone){o.hist.push(JSON.stringify({T:o.T,ended:o.ended,tee:o.tee,basket:o.basket}));o.T.splice(o.ended?-1:o.T.length,0,{id:seq++,end:'unknown'});log('The phone added + to this hole')}
+ else{o.phone=o.phone||{T:JSON.parse(o.base).T,ended:JSON.parse(o.base).ended};o.phone.T.splice(o.phone.ended?-1:o.phone.T.length,0,{id:seq++,end:'unknown'});log('The phone added +. The watch does not know this')}}
+function link(){E.phone=!E.phone;if(!E.phone){H.forEach(o=>{o.base=JSON.stringify({T:o.T,ended:o.ended});o.dirty=false;o.phone=null});log('Connection lost. No vibration')}
+ else{log('Connection returned. '+E.wait+' waiting actions sent');E.wait=0;H.forEach((o,i)=>{if(o.phone){if(!o.dirty)Object.assign(o,o.phone);else if(score(o.phone.T)!==score(o.T)){o.check=o.phone;if(scr==='hole'||scr==='list'){scr='conflict:'+i}buzz('two short. Conflict on hole '+o.name)}}o.phone=null;o.dirty=false})}}
+// ---------- drawing ----------
+const b=(a,txt,st,cls='')=>`<button data-a="${a}" class="${cls}" style="${st}">${txt}</button>`;
+const box=(x,y,w,hh,r=hh/2)=>`left:${x}px;top:${y}px;width:${w}px;height:${hh}px;border-radius:${r}px;`;
+const t=(y,s,txt,cls='')=>`<div class="t ${cls}" style="top:${y}px;font-size:${s}px">${txt}</div>`;
+function dtxt(){const d=dist(E.me,h().basket);if(E.saver||E.gps!=='ready'||d==null)return{n:'–',s:h().basket?'no GPS':'no basket'};const r=Math.round(d);
+ if(E.err>33)return E.big==='hide'?{n:'–',s:'GPS ±'+E.err+' ft',w:1}:{n:'≈'+r,s:'GPS ±'+E.err+' ft',w:1};return{n:r,s:'ft'}}
+function sign(){const a=[];if(E.saver)a.push('<span class="amb">Battery Saver</span>');else if(E.gps!=='ready')a.push(`<span class="amb">${E.gps==='find'?'finding GPS':'GPS off'}</span>`);if(!E.phone)a.push(`<span class="amb">no phone${E.wait?' · '+E.wait+' waiting':''}</span>`);if(h().check)a.push('<span class="amb">check</span>');return a}
+const head=()=>`Hole ${h().name} · Par ${h().par}`;
+const waitS=()=>Math.ceil((5000-(now()-lastMark))/1000);
+const pend=()=>{const o=h(),x=o.T[o.T.length-1];return x&&o.pos[x.id]==='wait'};
+const markLbl=()=>pend()?'Finding position…':waitS()>0?'Marked ✓':'Mark';
+const markCls=()=>'mk'+(waitS()>0?' off':'');
+function list(title,items,cls=''){return `<div class="list" id="ls"><div class="h">${title}</div>${items.join('')}</div>`}
+const li=(a,x,c='')=>b(a,x,'',c);
+function menu(all){const o=h();return list(head()+'<br>Score '+score(o.T),[...(all?[li('basket','In the basket','bk')]:[]),li('pen','Penalty','pn'),li('undo','Undo'),`<div class="row">${li('minus','−')}${li('plus','+')}</div>`,...(o.T.length&&!o.ended?[li('puttlist','Putt range')]:[]),...(o.check?[li('conf','Which score is correct?')]:[]),`<div class="row">${li('prev','‹ Hole')}${li('next','Hole ›')}</div>`,li('back','Back')])}
+const chosen=()=>{const p=puttOf(h(),h().T.length);return p?p.r:-1};
+function fairRow(y,ht=48){const w=S*.41;return b('fair:on','Fairway',box(S/2-w-2,y,w,ht)+'font-size:15px;background:#255c3a')+b('fair:off','Off',box(S/2+2,y,w,ht)+'font-size:15px;background:#5a4a2a')}
+function A(){const o=h(),q=question(),d=dtxt(),sg=sign(),eb=S*.30;let m='';
+ m+=t(S*.07,12,head(),'dim')+t(S*.135,12,sg.join(' · ')||'&nbsp;');
+ if(q&&q.type==='fair')m+=t(S*.22,16,`${d.n} ft · Score ${score(o.T)}`)+t(S*.32,14,'Where did it stop?','dim')+fairRow(S*.41);
+ else if(q)m+=t(S*.22,16,`${d.n} ft · Score ${score(o.T)}`)+t(S*.32,14,'Putt range?','dim')+b('putt:'+q.r,RANGES[q.r]+' ✓',box(S*.09,S*.41,S*.54,48)+'font-size:16px;background:#1d4668')+b('puttlist','Change',box(S*.65,S*.41,S*.26,48)+'font-size:12px');
+ else m+=t(S*.2,S*.24,`<b>${d.n}</b>`,d.w?'amb':'')+t(S*.45,13,d.s,d.w?'amb':'dim')+t(S*.52,17,`Score ${score(o.T)}`);
+ m+=b('mark',markLbl(),`left:0;top:${S-eb}px;width:${S}px;height:${eb}px;border-radius:26px 26px 0 0;font-size:22px;padding-bottom:12px`,markCls());
+ m+=b('list','⌄ more',`left:${S*.3}px;top:${S-eb-S*.105}px;width:${S*.4}px;height:${S*.1}px;background:none;font-size:11px;color:#b5bcc2`);
+ return m}
+function B(){const o=h(),q=question(),d=dtxt(),c=S/2,R=S*.365,k=50;
+ if(q&&now()-(qd['at'+q.k]||(qd['at'+q.k]=now()))<8000){return q.type==='fair'?t(S*.15,16,'Where did it stop?')+b('fair:on','Fairway',box(S*.12,S*.3,S*.76,50)+'font-size:17px;background:#255c3a')+b('fair:off','Off fairway',box(S*.12,S*.54,S*.76,50)+'font-size:17px;background:#5a4a2a')+b('qskip','Skip',box(S*.3,S*.79,S*.4,40)+'font-size:14px;background:none')
+  :t(S*.06,13,'Putt range?')+[0,1,2,3].map(i=>b('putt:'+i,RANGES[i],box(i%2?c+2:c-S*.42,S*.16+(i>1?56:0),S*.42-2,52,18)+'font-size:14px',i===q.r?'sel':'')).join('')+b('qskip','Skip',box(S*.3,S*.68,S*.4,48)+'font-size:14px;background:none')}
+ const at=(deg,a,x,cls='',f=13)=>{const r=deg*Math.PI/180;return b(a,x,box(c+R*Math.cos(r)-k/2,c+R*Math.sin(r)-k/2,k,k)+`font-size:${f}px`,cls)};const m=S*.44,sg=sign();
+ return t(S*.03,11,`Hole ${o.name}`,'dim')+t(S*.085,10,(sg.length?sg.join('<br>').replace(' · ','<br>'):`Par ${o.par}`),'dim')
+ +b('mark',`<span style="font-size:${S*.14}px">${d.n}</span><span style="font-size:11px">${d.s}</span><span style="font-size:15px">${markLbl()}</span>`,box(c-m/2,c-m/2+4,m,m),markCls())
+ +at(180,'pen','Penal­ty','pn',12)+at(0,'basket','In','bk',16)+at(225,'undo','Undo','',12)+at(135,'minus','−','',24)+at(45,'plus','+','',24)+at(315,'list','•••','',14)
+ +t(S*.80,11,'Score','dim')+t(S*.845,24,`<b>${score(o.T)}</b>`)}
+function C(){const o=h(),q=question(),d=dtxt(),sg=sign(),dd=dist(E.me,o.basket),known=good()&&dd!=null,near=o.T.length&&(known?dd<=66:E.split==='both'),top=S*.36,ht=S*.36;
+ let m=t(S*.045,12,q?`Hole ${o.name} · ${d.n} ft`:head(),'dim');
+ if(q&&q.type==='fair')m+=fairRow(S*.13,46);
+ else if(q&&E.putt==='one')m+=b('putt:'+q.r,RANGES[q.r]+' ✓',box(S*.13,S*.13,S*.45,46)+'font-size:14px;background:#1d4668')+b('puttlist','Change',box(S*.6,S*.13,S*.27,46)+'font-size:12px');
+ else if(q)m+=[0,1,2].map(i=>b('putt:'+i,['0–11','11–33','33–66'][i],box(S*.12+i*S*.255,S*.125,S*.25,48,14)+'font-size:13px',i===q.r?'sel':'')).join('');
+ else m+=t(S*.12,S*.16,`<b>${d.n}</b> <span style="font-size:13px">${d.s}</span>`,d.w?'amb':'')+t(S*.285,11,sg.join(' · ')||'Score '+score(o.T),sg.length?'':'dim');
+ if(near)m+=b('mark',waitS()>0?'Marked ✓':known?'Missed<br>Mark':'Mark',`left:0;top:${top}px;width:${S/2-2}px;height:${ht}px;border-radius:0 14px 14px 0;font-size:17px`,markCls())+b('basket','In the<br>basket',`left:${S/2+2}px;top:${top}px;width:${S/2-2}px;height:${ht}px;border-radius:14px 0 0 14px;font-size:17px`,'bk');
+ else m+=b('mark',markLbl(),`left:0;top:${top}px;width:${S}px;height:${ht}px;font-size:26px`,markCls());
+ return m+b('undo','Undo',`left:${S*.14}px;top:${S*.745}px;width:${S*.35}px;height:48px;border-radius:10px 10px 10px 40px;font-size:13px`)+b('list',`Score ${score(o.T)}<br>more`,`left:${S*.51}px;top:${S*.745}px;width:${S*.35}px;height:48px;border-radius:10px 10px 40px 10px;font-size:12px`)}
+function ended(){const o=h(),n=H[cur+1],df=score(o.T)-o.par;
+ if(!o.basket&&!o.skipB)return t(S*.12,13,'Hole '+o.name+' ended · Score '+score(o.T),'dim')+t(S*.23,16,'Stand at the basket')+b('mbasket','Mark the basket',box(S*.08,S*.36,S*.84,64)+'font-size:18px','mk')+b('skipb','Skip',box(S*.27,S*.7,S*.46,48)+'font-size:15px');
+ return t(S*.08,13,head(),'dim')+t(S*.14,S*.17,`<b>${score(o.T)}</b>`)+t(S*.33,12,(df>0?'+'+df:df===0?'Par':df)+(sign().length?' · '+sign().join(' · '):''),'dim')
+ +b('minus','−',box(S*.05,S*.42,48,48)+'font-size:22px')+b('undo','Undo',box(S*.29,S*.42,S*.42,48)+'font-size:15px')+b('plus','+',box(S*.95-48,S*.42,48,48)+'font-size:22px')
+ +b('next',n?'Hole '+n.name+' ›'+(E.next==='auto'?`<span style="font-size:11px">in ${Math.max(0,Math.ceil((8000-(now()-o.endAt))/1000))} s</span>`:''):'Last hole ›',`left:0;top:${S*.68}px;width:${S}px;height:${S*.32}px;border-radius:26px 26px 0 0;font-size:20px;padding-bottom:12px`,'mk')}
+function view(){const o=h(),d=dtxt();
+ if(E.aod){if(scr==='noround'||scr==='gps')return t(S*.45,16,'me-disc','dim');return t(S*.12,14,new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),'dim')+t(S*.26,14,head(),'dim')+(E.aodDist==='hide'?'':t(S*.36,S*.17,d.n+' <span style="font-size:12px">ft</span>','dim'))+t(S*.57,24,'Score '+score(o.T),'dim')+t(S*.74,12,sign().join(' · '))}
+ if(scr==='noround')return t(S*.32,17,'No round')+t(S*.45,14,'Start the round<br>on the phone','dim');
+ if(scr==='gps'){if(E.saver)return t(S*.1,15,'Battery Saver is on','amb')+t(S*.21,13,'It stops the GPS.<br>Marks have no position.')+b('saveroff','Open settings',box(S*.1,S*.42,S*.8,52)+'font-size:16px','mk')+b('nogps','Play without GPS',box(S*.17,S*.69,S*.66,48)+'font-size:13px');
+  if(E.gps==='off')return t(S*.13,14,'West Fork · Hole '+o.name,'dim')+b('startgps','Start GPS',box(S*.1,S*.28,S*.8,S*.4,40)+'font-size:26px','mk')+t(S*.76,12,'Stay outdoors','dim');
+  return t(S*.25,17,'Finding GPS…')+t(S*.37,13,'The watch vibrates<br>when the GPS is ready','dim')+b('nogps','Go to hole '+o.name,box(S*.17,S*.62,S*.66,50)+'font-size:15px')}
+ if(scr==='askend')return t(S*.1,15,'Hole '+o.name)+t(S*.2,14,'Last throw in the basket?')+t(S*.31,14,'Score '+(score(o.T)+1),'dim')+b('endyes','Yes',box(S*.08,S*.42,S*.84,54)+'font-size:20px','bk')+b('endno','No, not ended',box(S*.17,S*.7,S*.66,48)+'font-size:14px');
+ if(scr.startsWith('conflict')){const c=H[+scr.split(':')[1]];return t(S*.08,15,'Hole '+c.name)+t(S*.17,15,'Which is correct?')+b('useW',`<span style="font-size:13px">Watch</span><b style="font-size:30px">${score(c.T)}</b>`,box(S*.07,S*.3,S*.42,S*.36,24))+b('useP',`<span style="font-size:13px">Phone</span><b style="font-size:30px">${score(c.check.T)}</b>`,box(S*.51,S*.3,S*.42,S*.36,24))+b('later','Later',box(S*.27,S*.72,S*.46,48)+'font-size:15px')}
+ if(scr==='pen')return list('Penalty: which reason?',[...REASONS.map(r=>li('reason:'+r,r,'pn')),li('back','Back')]);
+ if(scr.startsWith('where'))return t(S*.12,15,scr.split(':')[1])+t(S*.21,14,'Next throw from?','dim')+b('here','Here',box(S*.08,S*.33,S*.84,56)+'font-size:20px','mk')+b('prevlie','Previous lie',box(S*.1,S*.62,S*.8,54)+'font-size:17px');
+ if(scr==='puttlist')return list('Putt range',[...RANGES.map((r,i)=>li('putt:'+i,r,i===chosen()?'sel':'')),li('back','Back')]);
+ if(scr==='done')return t(S*.25,17,'Last hole ended')+t(S*.38,14,'Finish the round<br>on the phone','dim')+b('back2','Back',box(S*.27,S*.65,S*.46,48)+'font-size:15px');
+ if(scr==='list')return menu(V!=='B'&&!o.ended);
+ if(o.ended)return ended();
+ if(!o.tee&&!o.T.length&&!o.skipTee)return t(S*.1,13,head(),'dim')+t(S*.2,16,'Stand at the tee')+b('mtee','Mark the tee',box(S*.08,S*.34,S*.84,64)+'font-size:20px','mk')+b('skipt','Skip',box(S*.27,S*.7,S*.46,48)+'font-size:15px');
+ return{A,B,C}[V]()}
+function tap(a){const[k,x]=a.split(':');const back=()=>{scr='hole';scrollY=0};
+ ({mark,basket(){basket();back()},undo(){undo();back()},plus,minus,list(){scr='list';scrollY=0},back,back2(){scr='hole'},next,prev(){go(-1)},pen(){scr='pen';scrollY=0},
+ reason(){if(x==='Lost'||x==='Re-throw'){penalty(x,'prev');back()}else scr='where:'+x},here(){penalty(scr.split(':')[1],'here');back()},prevlie(){penalty(scr.split(':')[1],'prev');back()},
+ fair(){const q=question();h().fair[q.id]=x;sent('Answer: '+(x==='on'?'fairway':'off fairway'))},putt(){const o=h();o.putt[pkey(o,o.T.length)]=+x;sent('Answer: '+RANGES[x]);back()},puttlist(){scr='puttlist';scrollY=0},qskip(){qd[question().k]=1},
+ mtee(){firstMark('tee')},mbasket(){firstMark('basket')},skipt(){h().skipTee=true},skipb(){h().skipB=true},
+ startgps(){E.gps='find';log('GPS started by one tap');setTimeout(()=>{if(E.gps==='find'){E.gps='ready';buzz('two short. GPS ready');if(scr==='gps')scr='hole';draw()}},5000)},nogps(){scr='hole'},saveroff(){E.saver=false;log('Battery Saver off');if(E.gps==='ready')scr='hole'},
+ endyes(){basket();go(1)},endno(){go(1)},conf(){scr='conflict:'+cur},later(){back()},useW(){const c=H[+scr.split(':')[1]];c.check=null;log('Watch version selected');back()},useP(){const c=H[+scr.split(':')[1]];Object.assign(c,{T:c.check.T,ended:c.check.ended,check:null,hist:[]});log('Phone version selected');back()}})[k]()}
+function sim(a){const[k,x]=a.split(':');({v(){const ks=Object.keys(NAMES);V=ks[(ks.indexOf(V)+ +x+ks.length)%ks.length];history.replaceState(0,'','?variant='+V);if(scr==='list')scr='hole'},
+ size(){S=S===228?204:228},zoom(){Z=Z===1.6?2:Z===2?1:1.6},wrist(){E.aod=!E.aod;log(E.aod?'Always-on display':'Screen on')},
+ crown(){const l=$('#ls');if(E.aod)return;if(l){l.scrollTop+=x*54;scrollY=l.scrollTop}else if(scr==='hole'&&!h().ended&&V!=='B'&&+x>0){scr='list';scrollY=0}else if(scr==='hole'&&V==='B'&&(h().tee||h().T.length||h().skipTee)){+x<0?plus():minus()}},
+ pinch(){if(E.aod)return log('Double pinch ignored: the screen is not on');if(scr==='hole'&&!h().ended){log('Double pinch = Mark');mark()}else log('Double pinch: no function on this screen')},
+ walk(){const[p,q]=x.split(',');E.me={x:+p,y:+q}},err(){E.err=+x},saver(){E.saver=!E.saver;if(E.saver){buzz('two long. Battery Saver stops the GPS');if(E.gps==='ready')scr='gps'}},link,phoneAdd,
+ next(){E.next=x},big(){E.big=x},aodDist(){E.aodDist=x},split(){E.split=x},putt(){E.putt=x},hole5(){reset('play');cur=1;h().skipTee=true},play(){reset('play')},start(){reset('start')},startround(){scr='gps';log('The phone started a round')}})[k]()}
+function side(){const o=h(),on=(c,a,x)=>`<button data-s="${a}" class="${c?'on':''}">${x}</button>`;
+ const rows=o.T.map((x,i)=>{const p=o.pos[x.id],l=lpos(o,lie(o,i)),e=x.end==='basket'?o.basket:p&&p.x?p:null,d=dist(l,e),pt=puttOf(o,i);return`<tr><td>${i+1}<td>${x.end==='basket'?'basket':x.end==='prev'?'previous lie':x.end==='unknown'||p==='none'?'not known (unplaced)':p==='wait'?'finding…':'marked'}<td>${x.pen||''}<td>${x.pen||d==null?'–':Math.round(d)+' ft'}<td>${pt?RANGES[pt.r]+(pt.conf?'':' (not confirmed)'):o.fair[x.id]?(o.fair[x.id]==='on'?'fairway':'off fairway'):''}`}).join('');
+ const mp=(p,c,r)=>p?`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${c}"/>`:'';
+ return `<div style="display:flex;gap:14px"><svg id="map" viewBox="0 0 200 330"><path d="M75 325Q70 180 95 30L145 30Q135 180 125 325Z" fill="#a9c78f"/><circle cx="120" cy="40" r="65.6" fill="none" stroke="#557" stroke-dasharray="4"/><circle cx="120" cy="40" r="32.8" fill="none" stroke="#557"/>${mp(BAS,'#d9822b',6)}<rect x="92" y="304" width="16" height="12" fill="#555"/>${o.T.map(x=>mp(typeof o.pos[x.id]==='object'?o.pos[x.id]:null,'#24508a',4)).join('')}<circle cx="${E.me.x}" cy="${E.me.y}" r="7" fill="#c22" stroke="#fff" stroke-width="2"/></svg>
+ <div><b>You are the red point.</b> Orange is the basket. The rings are circle 1 and circle 2.<h2>Walk to</h2>${[['100,310','Tee'],['112,130','Fairway'],['35,140','Off fairway'],['120,90','50 ft'],['130,63','25 ft'],['123,46','7 ft'],['120,40','Basket']].map(([p,n])=>on(0,'walk:'+p,n)).join('')}
+ <h2>Start</h2>${on(0,'play','Hole 4 again')}${on(0,'hole5','Hole 5, no basket position')}${on(0,'start','Before the round')}${scr==='noround'?on(1,'startround','Start the round on the phone'):''}</div></div>
+ <h2>Conditions</h2>${on(E.err>33,'err:'+(E.err>33?12:60),'Large GPS error')}${on(E.saver,'saver','Battery Saver')}${on(!E.phone,'link','No phone')}${on(0,'phoneAdd','Tap + on the phone')}
+ <h2>Choices to compare</h2>Next hole: ${on(E.next==='tap','next:tap','One tap')}${on(E.next==='auto','next:auto','Automatic, 8 s')}<br>Layout C, distance not known: ${on(E.split==='both','split:both','Two buttons')}${on(E.split==='one','split:one','Only Mark')}<br>Layout C, putt question: ${on(E.putt==='three','putt:three','Three ranges')}${on(E.putt==='one','putt:one','Suggestion and Change')}<br>Large GPS error: ${on(E.big==='approx','big:approx','Show ≈')}${on(E.big==='hide','big:hide','Hide distance')}<br>Always-on distance: ${on(E.aodDist==='hide','aodDist:hide','Hide')}${on(E.aodDist==='show','aodDist:show','Show')}
+ <h2>Saved throws of hole ${o.name}: score ${score(o.T)}${o.ended?', ended':''}</h2><table><tr><th>#<th>Next lie<th>Penalty<th>Distance<th>Fact</tr>${rows}</table>
+ <h2>Events</h2><div id="log">${logs.join('<br>')}</div>`}
+let lastW,lastSd,down=false;
+function draw(){const o=h();if(E.next==='auto'&&scr==='hole'&&o.ended&&(o.basket||o.skipB)&&now()-o.endAt>8000&&H[cur+1])go(1);
+ const w=$('#w');w.style.width=w.style.height=S+'px';w.style.zoom=Z;if(!down){const v=view();if(v!==lastW){w.innerHTML=v;lastW=v;const l=$('#ls');if(l)l.scrollTop=scrollY}
+ const s=side();if(s!==lastSd){$('#side').innerHTML=s;lastSd=s}}
+ $('#vn').textContent=V+': '+NAMES[V];$('#sz').textContent=`Pixel Watch 3 ${S===228?'45 mm (228':'41 mm (204'} dp), zoom ${Z}`}
+addEventListener('pointerdown',()=>down=true);addEventListener('pointerup',()=>setTimeout(()=>{down=false;draw()},30));addEventListener('pointercancel',()=>down=false);
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]'),s=e.target.closest('[data-s]'),m=e.target.closest('#map');down=false;
+ if(e.target.closest('#w')&&E.aod){E.aod=false;log('The first tap only starts the screen')}else if(a)tap(a.dataset.a);else if(s)sim(s.dataset.s);else if(m){const r=m.getBoundingClientRect();E.me={x:(e.clientX-r.left)/r.width*200,y:(e.clientY-r.top)/r.height*330}}draw()});
+document.addEventListener('scroll',e=>{if(e.target.id==='ls')scrollY=e.target.scrollTop},true);
+let wh=0;$('#w').addEventListener('wheel',e=>{if($('#ls'))return;e.preventDefault();if(now()-wh<300)return;wh=now();sim('crown:'+(e.deltaY>0?1:-1));draw()},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')sim('v:-1');else if(e.key==='ArrowRight')sim('v:1');else return;draw()});
+draw();setInterval(draw,250);
+</script></body></html>
