@@ -214,6 +214,8 @@ Details: [How does the watch use its own GPS while it is connected to the phone?
 - The service must start while the watch app is visible. The phone cannot start it. For this reason, the watch has the "Start GPS" tap.
 - **[OPEN]** A good position on the watch obeys all these first values: the provider is `gps`, it is not a test position, it is 2 seconds old or less, and 4 or more satellites are in use on the watch in a status that is 5 seconds old or less.
 - **[OPEN]** The largest GPS error of a good position has no value yet. Use one named value for both devices. The watch prototype uses 33 ft only as an example.
+- The phone uses its own platform GPS provider, the same as the watch. The user confirmed this on 2026-12-27, because ticket 02 selected a source only for the watch.
+- The phone requests positions only while the live round is visible, and does not use GPS in the background. The first mark after the player opens the phone can thus need some seconds. The user confirmed this on 2026-12-27.
 - A mark uses the position of the device that the player taps. The app never replaces it with a position from a different source.
 - The watch app needs the precise location, foreground service, location service and notification permissions. It does not request background location.
 - A distance uses meters in the saved data and whole feet on the screen.
@@ -390,13 +392,6 @@ This order lets the build start before the test round:
 4. The watch screens and the connection, without a final decision about the GPS values.
 5. The watch GPS, after the result of ticket 08.
 6. The Google map, when an API key exists.
-
-### Assumptions that the user has not confirmed
-
-No ticket contains these two points. They are defaults, and they are easy to change.
-
-- **Phone GPS source:** the phone uses its own platform GPS provider, the same as the watch. Ticket 02 selected a source only for the watch.
-- **Phone GPS time:** the phone requests positions only while the live round is visible, and does not use GPS in the background.
 
 ### Actions of the user
 
