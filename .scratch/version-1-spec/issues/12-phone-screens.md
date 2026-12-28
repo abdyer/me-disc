@@ -17,3 +17,4 @@ How does the player start, play, finish, examine and correct a round on the phon
 - From [ticket 04](04-rules-of-a-throw.md): the player can correct all facts of a throw. This includes a moved lie, a position for an unplaced throw, and a throw added at any place in the order.
 - From [ticket 05](05-what-is-a-course.md): include a new course (name and number of holes), the tee selection for the round and for one hole, the par with + and −, the "Mark the tee" and "Mark the basket" prompts, the question "It moved" or "Correct the position", and changes to the list of holes.
 - From [ticket 06](06-backup-without-a-server.md): include Export and Import, the import warning, the return to the safety copy, the backup dates with the 14-day warning, the reminder after 5 finished rounds without an export, and "Import a file" on the first screen of an empty app.
+- From [ticket 07](07-build-tools-and-install.md): a build without the real API key shows the plain drawing.
