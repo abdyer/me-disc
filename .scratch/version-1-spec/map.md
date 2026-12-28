@@ -13,7 +13,7 @@ A version 1 spec for me-disc, a personal disc golf app for a Pixel 8 phone and a
 - **Interviews:** ask one question at a time and give a recommended answer.
 - **Language:** write all prose in Simplified Technical English. Use the terms in [CONTEXT.md](../../CONTEXT.md).
 - **Plan only:** the tickets make decisions. They do not build the app. Test code in a ticket is temporary.
-- **At the end:** when no tickets and no fog remain, use `/to-spec` to write the spec.
+- **Spec:** the draft is [spec.md](spec.md). Its parts with the sign [OPEN] wait for ticket 08. When ticket 08 is resolved, update the spec and remove the signs.
 
 ### Settled during charting
 
