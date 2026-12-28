@@ -15,3 +15,4 @@ What are the rules that keep the round correct when the watch and the phone lose
 - What occurs if the player finishes the round on the phone before the watch sends its marks?
 - What does the watch show while it has no connection?
 - How do the devices prevent the same mark from being added two times?
+- From [ticket 04](04-rules-of-a-throw.md): the watch sends all actions in order: marks, penalties, +, −, Undo and end taps. Undo is on both devices, so decide which device can reverse which action. A throw can get its position up to 10 seconds after it counts.

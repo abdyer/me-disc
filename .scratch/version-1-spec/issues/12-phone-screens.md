@@ -14,3 +14,4 @@ How does the player start, play, finish, examine and correct a round on the phon
 - Include the first round on a course that has no data.
 - Decide how the player corrects a lie. Obey the limits from ticket 03, if it is resolved.
 - From [ticket 03](03-google-map-limits.md): the hole has two views, the Google map and the plain drawing, with only one on the screen at a time. The player cannot place or move a point on the Google map. Show if the plain drawing is sufficient to correct a lie.
+- From [ticket 04](04-rules-of-a-throw.md): the player can correct all facts of a throw. This includes a moved lie, a position for an unplaced throw, and a throw added at any place in the order.

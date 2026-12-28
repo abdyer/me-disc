@@ -13,12 +13,24 @@ The position from which the player makes the next throw. The tee is the first li
 _Avoid_: Spot, landing point
 
 **Mark**:
-The act of saving the current position as a lie. The position is that of the device that the player taps.
+The act of saving the place where the disc stopped as the next lie. A mark completes a throw, and its position is that of the device that the player taps.
 _Avoid_: Drop pin, check in
 
 **Unplaced throw**:
-A throw that counts in the score but has no saved position.
+A throw that counts in the score, but the lie after it is not known.
 _Avoid_: Missing throw, manual throw
+
+**Penalty stroke**:
+One stroke that the rules add to a throw, for example for a disc that is out of bounds. It counts in the hole score, but it is not a throw.
+_Avoid_: Penalty throw
+
+**Re-throw**:
+A throw again from the previous lie, because the player abandons the last throw. The abandoned throw counts and gets one penalty stroke.
+_Avoid_: Mulligan, do-over
+
+**Putt**:
+A throw from a lie in circle 1 or circle 2.
+_Avoid_: Tap-in
 
 **Hole score**:
 The number of throws on a hole plus the penalty strokes. It is always correct, even when some throws are unplaced.

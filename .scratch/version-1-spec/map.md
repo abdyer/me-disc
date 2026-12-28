@@ -43,12 +43,13 @@ The user made these decisions before the tickets existed. Do not ask about them 
 - [Does OpenStreetMap have the tees and baskets of your courses?](issues/01-openstreetmap-course-data.md) — No. OpenStreetMap has 1 of 18 holes for West Fork, the course that the user named. Version 1 has no import and uses on-course marks only.
 - [How does the watch use its own GPS while it is connected to the phone?](issues/02-watch-own-gps.md) — The watch uses the platform `LocationManager` with `GPS_PROVIDER`, and accepts a position only while its own GPS chip is in use. The fused location provider is rejected, because it can use the position of the phone. Only the test in ticket 08 can prove the method.
 - [What can the Google hole map show with a weak network, and what do the terms permit?](issues/03-google-map-limits.md) — With a network, the phone shows the throws on the Google satellite map. Without one, it shows a plain drawing from the saved positions. The player corrects positions only on the plain drawing, because the terms are not clear about a point that the player moves on the Google map.
+- [What are the rules of a throw?](issues/04-rules-of-a-throw.md) — A mark means "my disc stopped here" and completes a throw. "In the basket" adds the last throw and ends the hole. A penalty adds a throw and one penalty stroke, and its reason decides the next lie. The app always calculates the hole score from the throws.
 
 ## Not yet specified
 
-- What the watch shows when the GPS error is large, or when it finds no good position. The research for ticket 02 proposes an unplaced throw after 10 seconds.
+- How large a GPS error the app accepts as a good position, and what the watch shows when the error is larger. Ticket 08 can measure the error.
 - What the player does if a system update changes the source of the watch position.
-- How the app moves to the next hole.
+- How the app moves to the next hole. Ticket 04 decided only the question that the app asks when the end tap is absent.
 - Rounds that are not standard: a start on a different hole, skipped holes, or an unfinished round.
 - What occurs if the phone stops the app during a round.
 - What the Google map shows on the Pixel 8 without a network, and if the satellite image is sharp enough for a hole. A test needs an API key, so the user must first make a Google Cloud project with billing.

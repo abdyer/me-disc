@@ -15,3 +15,4 @@ Which statistics does version 1 show, and what is the exact calculation of each 
 - Decide the distance for circle 1 and circle 2, and the units that the app shows.
 - Confirm that the throw data from ticket 04 is sufficient for each statistic.
 - From [ticket 03](03-google-map-limits.md): does a position that the player corrected by hand have a label, and do the statistics include it?
+- From [ticket 04](04-rules-of-a-throw.md): the fairway fact exists only for the tee throw and can be "not known". A putt range can be "not confirmed". Decide if a throw with a penalty has a throw distance, because the lie after an out of bounds throw is not where the disc stopped.
