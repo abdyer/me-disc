@@ -3,7 +3,7 @@
 Part of: [Map: me-disc version 1 spec](../map.md)
 Label: wayfinder:task
 Type: task
-Status: open
+Status: claimed
 Blocked by: 02
 
 ## Question
