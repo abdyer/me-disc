@@ -76,6 +76,10 @@ _Avoid_: Backup file, dump
 The act of replacing all data in the app with the data from an export file. An import does not merge.
 _Avoid_: Sync, merge
 
+**Course file**:
+A file with one or more courses and no rounds, that a person or a program makes outside the app. The app adds its courses to the data that it has.
+_Avoid_: Import, export file
+
 **Safety copy**:
 The one copy of the replaced data that the app keeps on the phone after an import. If the player goes back to it, it exchanges places with the current data.
 _Avoid_: Backup

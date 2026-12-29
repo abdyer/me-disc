@@ -16,7 +16,7 @@ enum class Source {
     /** Only for a lie. */
     @SerialName("moved") MOVED_BY_HAND,
 
-    /** Version 1 does not use this value. */
+    /** From a course file. Only for a tee or a basket. */
     @SerialName("imported") IMPORTED,
 }
 

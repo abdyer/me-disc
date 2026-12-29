@@ -46,6 +46,16 @@
             </intent-filter>
         </service>
 
+        <!-- Only adb can send this. A normal app cannot get the DUMP permission. -->
+        <receiver
+            android:name=".platform.AddCoursesReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.andydyer.medisc.ADD_COURSES" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

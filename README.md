@@ -25,6 +25,44 @@ The command gives both apps a new version number, builds them, and installs them
 - **Never uninstall an app.** An uninstall deletes the rounds. Export the data first if you must do it.
 - **Never replace or delete `~/.android/debug.keystore`.** This key signs all builds. Keep a copy of it in 1Password.
 
+## Add courses
+
+A course file adds courses to the phone app. It keeps all rounds and all courses that the app has. Connect the phone, finish the round, and send the file:
+
+```bash
+adb shell am broadcast -n com.andydyer.medisc/.platform.AddCoursesReceiver -a com.andydyer.medisc.ADD_COURSES --es courses "$(base64 < courses.json | tr -d '\n')"
+```
+
+The answer of the app is in `data`. `result=-1` means that the app added the courses. `result=0` means that nothing changed. Only adb can send a course file.
+
+```json
+{
+  "format": "me-disc-courses",
+  "formatVersion": 1,
+  "courses": [{
+    "id": "north-park", "name": "North Park",
+    "holes": [{
+      "id": "north-park-1", "name": "1",
+      "tees": [{
+        "id": "north-park-1-tee", "name": "Main", "pars": { "north-park-1-basket": 3 },
+        "site": {
+          "positions": [{ "id": "north-park-1-tee-position", "lat": 38.001, "lng": -97.0, "source": "imported", "device": "phone", "timeMs": 0 }],
+          "currentId": "north-park-1-tee-position"
+        }
+      }],
+      "baskets": [{ "id": "north-park-1-basket", "name": "Main" }]
+    }]
+  }]
+}
+```
+
+- Each ID must be different from all other IDs in the file and in the app.
+- Each tee has one par for each basket of its hole. The keys of `pars` are the IDs of the baskets.
+- `site` is optional. Without it, the player marks the tee or the basket during a round.
+- The app refuses a JSON key that it does not know, thus an error in a key cannot remove data silently.
+- The source of each position is `imported`. The app refuses a course from an export file if it has marked positions.
+- adb does not accept a very large command. Keep a file below 45 KB, or make more than one file. A course with 27 holes, three tees and two baskets has 30 KB.
+
 ## Google map
 
 Without a key, the app shows only the plain drawing. To get the map, make the file `secrets.properties` in the project directory:

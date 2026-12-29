@@ -174,7 +174,7 @@ Details: [What is a course?](issues/05-what-is-a-course.md)
 - The player selects one basket and one tee for the round, and can change them on each hole. The screens show a name only if there is more than one.
 - The player can mark each tee and each basket of the hole, also if the hole does not use it. This does not change the score, the par or the selection.
 - A saved position of a tee or a basket has its coordinates, source, device, GPS error and time. The model also keeps the earlier positions.
-- The source is marked, moved by hand, or imported. In version 1, a tee or a basket can only be marked. "Moved by hand" is for lies only. "Imported" is a permitted value that version 1 does not use.
+- The source is marked, moved by hand, or imported. A tee or a basket is marked, or comes from a course file and has the source "imported". "Moved by hand" is for lies only.
 - Each round saves, for each hole, the tee, the basket, the par, the tee position and the basket position that it used.
 - "It moved" changes the current position for the present hole and for later rounds. "Correct the position" replaces the position in all rounds that used it. The app never calculates an average of marks.
 - A first mark also gives distances to old rounds that had no position for that tee or basket.
@@ -298,6 +298,7 @@ Details: [How do you back up your rounds without a server?](issues/06-backup-wit
 - Android automatic backup contains all rounds, throws and courses. The app uses its own `BackupAgent` with full backup, to know when Android asks for the data and if the data is too large.
 - The export is one JSON file with a format version number. It contains all rounds, throws and courses, and the IDs of the watch actions that the phone saved. It contains no map pictures. The Android share menu opens for the destination.
 - An import replaces all data and does not merge. It shows a warning first, and keeps the old data as one safety copy. The return to the safety copy is an exchange. Import is not available during a round.
+- A course file adds courses, and does not change the rounds or the courses of the app. Only adb can send it, thus there is no screen for it. The app adds all courses of the file, or none. It refuses an ID that it already has, a file that is not correct, and a file during a round.
 - Each app version reads all older export files and automatic backups. An older app refuses a newer file, and changes nothing.
 - The settings show the date of the last export and the last date on which Android asked for the data, with a warning after 14 days.
 
@@ -318,11 +319,12 @@ The user confirmed these three places.
 - the 8 example holes of the throw rules
 - the 12 examples of the lost connection, and the hole that each device shows
 - the examples of the course model, including "It moved" and "Correct the position"
+- the course file, and each reason to refuse it
 - the example round of the statistics, and the table of special conditions
 - GPS with large errors, delays, gaps, and no good position for 10 seconds
 - the recorded positions of a round, if the user permits them in the repository.
 
-**2. The saved data on the phone.** A test saves rounds, exports them, imports the file and compares the result. It also opens databases and export files of older versions, refuses a newer file, and exchanges the safety copy. It runs on the Mac.
+**2. The saved data on the phone.** A test saves rounds, exports them, imports the file and compares the result. It also opens databases and export files of older versions, refuses a newer file, adds the courses of a course file, and exchanges the safety copy. It runs on the Mac.
 
 **3. A small number of full flows on emulators.** One full hole on the phone, and one on the watch. They show that the screens connect to the rules. There are no picture comparison tests.
 
@@ -358,7 +360,7 @@ These items are for later versions:
 - A hole map on the watch.
 - A rangefinder on the lock screen.
 - Round ratings, player ratings, statistics filters and graphs.
-- Course import, for example from OpenStreetMap, and scorecard import from UDisc.
+- A screen to add a course file, course data directly from OpenStreetMap, and scorecard import from UDisc.
 - Tracking of each disc.
 - Group scorecards, and a round on the watch without the phone.
 - Two baskets of one hole in the same round, and a change of the basket on the watch.

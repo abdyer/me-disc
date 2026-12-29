@@ -229,6 +229,22 @@ class PhoneApp(
         return course.id
     }
 
+    /**
+     * Adds all courses of a course file, or none. The rounds and the courses of the app do not change.
+     * An ID must be new, because old rounds and statistics find their holes by ID.
+     */
+    fun addCourses(text: String): AddCoursesResult {
+        if (data.live != null) return AddCoursesResult.NotDuringARound
+        val file = runCatching { CourseFile.read(text) }
+            .getOrElse { return AddCoursesResult.NotACourseFile(it.message ?: "The app cannot read the file") }
+            ?: return AddCoursesResult.UpdateTheAppFirst
+        val known = data.courses.flatMapTo(HashSet()) { it.allIds() }
+        val repeated = file.courses.flatMap { it.allIds() }.filter { it in known }
+        if (repeated.isNotEmpty()) return AddCoursesResult.AlreadyInTheApp(repeated)
+        save(data.copy(courses = data.courses + file.courses))
+        return AddCoursesResult.Added(file.courses.map { it.name })
+    }
+
     private fun newHole(name: String, teeNames: List<String>, basketNames: List<String>): Hole {
         val baskets = basketNames.map { Basket(newId(), it) }
         val pars = baskets.associate { it.id to NEW_PAR }

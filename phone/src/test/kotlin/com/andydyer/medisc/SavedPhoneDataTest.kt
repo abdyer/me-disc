@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import com.andydyer.medisc.data.MeDiscDatabase
 import com.andydyer.medisc.data.RoomPhoneStore
+import com.andydyer.medisc.shared.AddCoursesResult
 import com.andydyer.medisc.shared.Clock
 import com.andydyer.medisc.shared.Device
 import com.andydyer.medisc.shared.Export
@@ -104,6 +105,25 @@ class SavedPhoneDataTest {
         val after = app.view().data
         assertEquals(after, restart().view().data)
         assertEquals(1, after.rounds.size)
+    }
+
+    @Test
+    fun `the courses of a course file stay after a new start, beside the rounds`() {
+        var app = openApp()
+        val course = app.addCourse("West Fork", 3, 2, 2)
+        app.playRound(course)
+        val file = """
+            {"format": "me-disc-courses", "formatVersion": 1, "courses": [{"id": "north", "name": "North Park", "holes": [
+              {"id": "north-1", "name": "1", "tees": [{"id": "north-1-tee", "name": "Main", "pars": {"north-1-basket": 4}}],
+               "baskets": [{"id": "north-1-basket", "name": "Main"}]}]}]}
+        """
+        assertEquals(AddCoursesResult.Added(listOf("North Park")), app.addCourses(file))
+        val data = app.view().data
+        app = restart()
+        assertEquals(data, app.view().data)
+        assertEquals(listOf("West Fork", "North Park"), app.view().data.courses.map { it.name })
+        assertEquals(1, app.view().data.rounds.size)
+        assertTrue(app.checkImport(app.exportText()) is ImportCheck.Ready)
     }
 
     @Test

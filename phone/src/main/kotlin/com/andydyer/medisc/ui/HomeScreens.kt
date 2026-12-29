@@ -26,7 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.andydyer.medisc.R
 import com.andydyer.medisc.shared.Course
 import com.andydyer.medisc.shared.Hole
+import com.andydyer.medisc.shared.Site
 import com.andydyer.medisc.shared.SiteKind
+import com.andydyer.medisc.shared.Source
 import com.andydyer.medisc.shared.siteName
 import com.andydyer.medisc.shared.PhoneView
 import com.andydyer.medisc.shared.Round
@@ -326,7 +328,7 @@ fun EditCourseScreen(ui: Ui, view: PhoneView, courseId: String) {
                         (names + "par ${tee.par(basket.id)}").joinToString(" ")
                     }
                 }.joinToString(" · ").replaceFirstChar { it.uppercase() }
-                val positions = if (absent.isEmpty()) "All positions marked" else "No position for ${absent.joinToString()}"
+                val positions = if (absent.isEmpty()) "All positions saved" else "No position for ${absent.joinToString()}"
                 ItemCard("Hole ${hole.name}", "$pars\n$positions", { ui.open(Screen.EditHole(courseId, hole.id)) })
             }
         }
@@ -343,6 +345,12 @@ private sealed interface HoleEdit {
     data class AddHole(val after: Boolean) : HoleEdit
 }
 
+private fun Site.positionText() = when (current?.source) {
+    null -> "No position"
+    Source.IMPORTED -> "Position from a course file"
+    else -> "Position marked"
+}
+
 @Composable
 fun EditHoleScreen(ui: Ui, view: PhoneView, courseId: String, holeId: String) {
     val course = view.data.course(courseId)
@@ -356,7 +364,7 @@ fun EditHoleScreen(ui: Ui, view: PhoneView, courseId: String, holeId: String) {
                     Text("Tee ${tee.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Tap("Rename", { edit = HoleEdit.RenameTee(tee.id, tee.name) }, look = Look.TEXT)
                 }
-                Small(if (tee.site.current == null) "No position" else "Position marked")
+                Small(tee.site.positionText())
             }
         }
         hole.baskets.forEach { basket ->
@@ -365,7 +373,7 @@ fun EditHoleScreen(ui: Ui, view: PhoneView, courseId: String, holeId: String) {
                     Text("Basket ${basket.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Tap("Rename", { edit = HoleEdit.RenameBasket(basket.id, basket.name) }, look = Look.TEXT)
                 }
-                Small(if (basket.site.current == null) "No position" else "Position marked")
+                Small(basket.site.positionText())
                 hole.tees.forEach { tee ->
                     val par = tee.par(basket.id)
                     val name = if (hole.tees.size > 1) "Par from tee ${tee.name}" else "Par"
