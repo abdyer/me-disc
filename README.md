@@ -53,8 +53,8 @@ The emulator tests never run on a real device, because a test run uninstalls the
 
 If you change the format of the export file or the database, keep the old test files in `phone/src/test/resources`, and add new ones.
 
-## Open values
+## GPS limits
 
-The test round of [ticket 08](.scratch/version-1-spec/issues) decides the limits for a good GPS position. They are all in `GpsLimits` in [Gps.kt](shared/src/main/kotlin/com/andydyer/medisc/shared/Gps.kt). The present values are only examples.
+The limits for a good GPS position are in `GpsLimits` in [Gps.kt](shared/src/main/kotlin/com/andydyer/medisc/shared/Gps.kt). The first round in [ticket 08](.scratch/version-1-spec/issues/08-course-test-gps-battery.md) confirmed them.
 
 The manual checks before the first real round are in the spec.

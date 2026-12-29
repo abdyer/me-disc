@@ -34,9 +34,9 @@ import kotlinx.coroutines.launch
 /**
  * The GPS of the watch, with a position each second for the full round.
  *
- * OPEN: only the test round of ticket 08 can prove that this source gives the position of the watch
- * and not of the phone. This class is the only part that knows the source. Do not use the fused
- * location provider or Health Services, because they can give the position of the phone.
+ * This source gave positions in the first round while the phone GPS was off (ticket 08). This class
+ * is the only part that knows the source. Do not use the fused location provider or Health Services,
+ * because they can give the position of the phone.
  */
 class GpsService : Service() {
     private val manager by lazy { getSystemService(LocationManager::class.java) }

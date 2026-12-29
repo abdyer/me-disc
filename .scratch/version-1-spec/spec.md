@@ -1,12 +1,10 @@
 # Spec: me-disc version 1
 
 Label: ready-for-agent
-Status: draft. The parts with the sign **[OPEN]** wait for the GPS test in [ticket 08](issues/08-course-test-gps-battery.md).
+Status: final. The user confirmed the last open parts on 2026-12-28, after the first round in [ticket 08](issues/08-course-test-gps-battery.md).
 Source: [Map: me-disc version 1 spec](map.md)
 
 This spec uses the terms in [CONTEXT.md](../../CONTEXT.md). Each section links to the ticket that holds the detail. If the spec and a ticket disagree, stop and ask the user.
-
-**How to use the [OPEN] sign:** build the part so that the value or the behavior is easy to change. Do not present it as final. See "Open parts" in Further Notes for the full list.
 
 ## Problem Statement
 
@@ -211,11 +209,12 @@ Details, with example holes: [What are the rules of a throw?](issues/04-rules-of
 
 Details: [How does the watch use its own GPS while it is connected to the phone?](issues/02-watch-own-gps.md) and its [research file](research/02-watch-own-gps.md)
 
-- **[OPEN]** The watch uses the platform `LocationManager` with `GPS_PROVIDER`. It does not use the fused location provider or Health Services, because they can give the position of the phone. Only the test round can prove that this method gives the position of the watch.
+- The watch uses the platform `LocationManager` with `GPS_PROVIDER`. It does not use the fused location provider or Health Services, because they can give the position of the phone. In the first round, the watch received positions while the phone GPS was off.
 - The watch requests a position each second, in a foreground service of type `location` with an ongoing activity.
 - The service must start while the watch app is visible. The phone cannot start it. For this reason, the watch has the "Start GPS" tap.
-- **[OPEN]** A good position on the watch obeys all these first values: the provider is `gps`, it is not a test position, it is 2 seconds old or less, and 4 or more satellites are in use on the watch in a status that is 5 seconds old or less.
-- **[OPEN]** The largest GPS error of a good position has no value yet. Use one named value for both devices. The watch prototype uses 33 ft only as an example.
+- A good position on the watch obeys all these values: the provider is `gps`, it is not a test position, it is 2 seconds old or less, and 4 or more satellites are in use on the watch in a status that is 5 seconds old or less.
+- The largest reported GPS error of a good position is 10 m (33 ft) on both devices. It is one named value. It rejects only very bad positions, because the watch reported the same error (3.79 m) for all marks of the first round. The reported error is thus not a measurement of the true error.
+- If a system update changes the source of the watch position, there is no special message. The app rejects a position that is not from the `gps` provider, and shows "finding GPS". The app cannot find a position of the phone that has the name `gps`. This is an accepted limit of version 1.
 - The phone uses its own platform GPS provider, the same as the watch. The user confirmed this on 2026-12-27, because ticket 02 selected a source only for the watch.
 - The phone requests positions only while the live round is visible, and does not use GPS in the background. The first mark after the player opens the phone can thus need some seconds. The user confirmed this on 2026-12-27.
 - A mark uses the position of the device that the player taps. The app never replaces it with a position from a different source.
@@ -242,8 +241,6 @@ Details, with 17 rules and 12 examples: [How do the phone and the watch agree af
 ### Watch screens
 
 Details, sizes and sources: [How do the watch screens look and operate?](issues/11-watch-screens.md), with a [prototype](prototypes/watch-screens/index.html)
-
-**[OPEN]** The full design of the marks on the watch depends on the test round.
 
 - The hole screen shows, from top to bottom: the hole and the par, the distance to the basket, the score or the signs, the wide Mark band, and Undo with the list.
 - The band shows Mark. If the distance is 66 ft or less, it shows "Missed, Mark" and "In the basket". If the distance is not known or the GPS error is large, it shows "Mark" and "In the basket". Before the first throw of the hole, it always shows only Mark.
@@ -289,7 +286,7 @@ Exact definitions, the table of special conditions, and an example round: [What 
 - Version 1 shows five statistics: the average and best score of each hole, the fairway hit percentage, the putts made percentage for three ranges, and the average and longest tee throw.
 - Circle 1 is 10 m or less from the basket. Circle 2 is more than 10 m and up to 20 m. Compare in meters, and not in rounded feet.
 - The putt ranges are 0–11 ft, 11–33 ft and 33–66 ft. A distance at a limit goes into the nearer range.
-- **[OPEN]** The test round shows if the suggestion of the 0–11 ft range is useful, because 11 ft can be less than the GPS error.
+- The app suggests the 0–11 ft range, although the GPS error can put a putt near 11 ft in the wrong range. The player can change the range with one tap.
 - A throw with a penalty has no throw distance, and its tee throw is a fairway miss.
 - Only ended holes count in the average and best score. The app compares rounds from the same tee to the same basket, with all positions of that basket.
 - Only finished rounds count in the statistics for all rounds. The app calculates the statistics again after each correction.
@@ -323,7 +320,7 @@ The user confirmed these three places.
 - the examples of the course model, including "It moved" and "Correct the position"
 - the example round of the statistics, and the table of special conditions
 - GPS with large errors, delays, gaps, and no good position for 10 seconds
-- the recorded positions of the test round, when they exist.
+- the recorded positions of a round, if the user permits them in the repository.
 
 **2. The saved data on the phone.** A test saves rounds, exports them, imports the file and compares the result. It also opens databases and export files of older versions, refuses a newer file, and exchanges the safety copy. It runs on the Mac.
 
@@ -350,6 +347,8 @@ An emulator cannot show these facts. Do them before the first real round, unless
 | The cross on the plain drawing, on the touch screen of the Pixel 8 | Before the first real round |
 | How frequently a wrong double pinch occurs | In the first rounds |
 | The phone in sun, in rain and with gloves | In the first rounds |
+| The distance to the basket, "Missed, Mark" and the putt range question on a hole with a saved basket position | In the next round to the B baskets at West Fork |
+| The position of the tee of hole 1 at West Fork. If it is wrong, use "Correct the position" | In the next round to the B baskets at West Fork |
 | The Google map without a network, and the quality of the satellite image | When an API key exists |
 
 ## Out of Scope
@@ -375,25 +374,22 @@ These items are not possible for a personal app, because they need data from man
 
 ## Further Notes
 
-### Open parts
+### Results of the first round
 
-The test round of [ticket 08](issues/08-course-test-gps-battery.md) decides these parts:
+The first round was at West Fork on 2026-12-28. It decided the last open parts. Details: [ticket 08](issues/08-course-test-gps-battery.md).
 
-1. **Marks on the watch.** If the watch gives the position of the phone, the user must decide if the error is acceptable. If it is not, the design of the watch marks opens again.
-2. **The largest GPS error of a good position,** and the other first values for a good position.
-3. **The suggestion of the 0–11 ft putt range.**
-4. **The message to the player if a system update changes the source of the watch position.**
-5. **The battery use of the watch GPS with a position each second.**
+- The design of the marks on the watch is final.
+- The watch used about 12% of its battery each hour, with a position each second. The user accepts this.
 
 ### Order of the work
 
-This order lets the build start before the test round:
+This was the order of the build:
 
 1. The three parts of the project, and `shared` with test place 1.
 2. The phone database, the export and the import, with test place 2.
 3. The phone screens with the plain drawing.
 4. The watch screens and the connection, without a final decision about the GPS values.
-5. The watch GPS, after the result of ticket 08.
+5. The watch GPS.
 6. The Google map, when an API key exists.
 
 ### Actions of the user
@@ -401,4 +397,4 @@ This order lets the build start before the test round:
 - Save a copy of the Android debug key in 1Password before the first real round.
 - Approve the installation of the absent SDK parts: a phone image for API 37, a Wear OS image, and the command-line tools.
 - Make a Google Cloud project with billing and a restricted API key, if the satellite map is necessary. All other functions operate without it.
-- Play the test round of ticket 08.
+- Set the par of holes 3 and 7 at West Fork to 4 for the B baskets, if the signs at the tees agree with the official par.

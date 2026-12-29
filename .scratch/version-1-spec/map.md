@@ -13,7 +13,7 @@ A version 1 spec for me-disc, a personal disc golf app for a Pixel 8 phone and a
 - **Interviews:** ask one question at a time and give a recommended answer.
 - **Language:** write all prose in Simplified Technical English. Use the terms in [CONTEXT.md](../../CONTEXT.md).
 - **Plan only:** the tickets make decisions. They do not build the app. Test code in a ticket is temporary.
-- **Spec:** the draft is [spec.md](spec.md). Its parts with the sign [OPEN] wait for ticket 08. When ticket 08 is resolved, update the spec and remove the signs.
+- **Spec:** [spec.md](spec.md). It has no open parts.
 
 ### Settled during charting
 
@@ -41,7 +41,7 @@ The user made these decisions before the tickets existed. Do not ask about them 
 ## Decisions so far
 
 - [Does OpenStreetMap have the tees and baskets of your courses?](issues/01-openstreetmap-course-data.md) — No. OpenStreetMap has 1 of 18 holes for West Fork, the course that the user named. Version 1 has no course import and uses on-course marks only.
-- [How does the watch use its own GPS while it is connected to the phone?](issues/02-watch-own-gps.md) — The watch uses the platform `LocationManager` with `GPS_PROVIDER`, and accepts a position only while its own GPS chip is in use. The fused location provider is rejected, because it can use the position of the phone. Only the test in ticket 08 can prove the method.
+- [How does the watch use its own GPS while it is connected to the phone?](issues/02-watch-own-gps.md) — The watch uses the platform `LocationManager` with `GPS_PROVIDER`, and accepts a position only while its own GPS chip is in use. The fused location provider is rejected, because it can use the position of the phone. The first round agreed with the method.
 - [What can the Google hole map show with a weak network, and what do the terms permit?](issues/03-google-map-limits.md) — With a network, the phone shows the throws on the Google satellite map. Without one, it shows a plain drawing from the saved positions. The player corrects positions only on the plain drawing, because the terms are not clear about a point that the player moves on the Google map.
 - [What are the rules of a throw?](issues/04-rules-of-a-throw.md) — A mark means "my disc stopped here" and completes a throw. "In the basket" adds the last throw and ends the hole. A penalty adds a throw and one penalty stroke, and its reason decides the next lie. The app always calculates the hole score from the throws.
 - [What is a course?](issues/05-what-is-a-course.md) — A course is an ordered list of holes with text names. Each hole has named tees and named baskets, and each combination has its own par. The player marks tees and baskets during play. Old rounds keep their positions and par, unless the player corrects a bad mark. There are no layouts.
@@ -51,16 +51,9 @@ The user made these decisions before the tickets existed. Do not ask about them 
 - [What is the exact definition of each statistic?](issues/10-statistic-definitions.md) — Version 1 shows the average and best score of each hole, fairway hits, putts made for three ranges (0–11, 11–33 and 33–66 ft), and the average and longest tee throw. All come from the saved throws. A throw with a penalty has no throw distance. An ended hole counts, also in an unfinished round. The app shows feet only.
 - [How do the watch screens look and operate?](issues/11-watch-screens.md) — One wide Mark band fills the center of the screen. Within 66 ft of the basket, or if the distance is not known, it shows Mark and "In the basket" after the first mark. Undo is always visible, and the crown opens a list with the other controls. A double pinch also makes a mark. One tap goes to the next hole. The design depends on the GPS test in ticket 08.
 - [How do the phone screens look and operate?](issues/12-phone-screens.md) — The live round shows the hole on the full screen, with the controls at the bottom. The player moves a lie on the plain drawing below a fixed cross, and the plain drawing is sufficient for version 1. The first screen is one page, and the round summary is a scorecard. The same corrections operate during and after a round.
+- [What are the GPS error and the battery use of your watch in a full round?](issues/08-course-test-gps-battery.md) — The watch uses its own GPS, and the usual error of a distance is probably about 5 ft. The 10 m limit, the watch design and the 0–11 ft putt range stay. The battery use of about 12% each hour is acceptable. A change of the position source gets no special message.
 
 ## Not yet specified
-
-### Decisions
-
-All of these wait for the result of ticket 08.
-
-- How large a GPS error the app accepts as a good position. Ticket 08 can measure the error.
-- If the suggested putt range of 0–11 ft is useful, because 11 ft (3.4 m) can be less than the GPS error. The result of ticket 08 can show it.
-- What the player sees if a system update changes the source of the watch position. The result of ticket 08 can change this question.
 
 ### Tests during the build
 

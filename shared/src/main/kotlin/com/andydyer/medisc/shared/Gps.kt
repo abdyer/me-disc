@@ -15,20 +15,20 @@ data class GpsFix(
 )
 
 /**
- * The first values for a good position. The test round of ticket 08 decides the final values.
+ * The values for a good position. The user confirmed them after the first round, in ticket 08.
  * Do not use a copy of these numbers in a different file.
  */
 object GpsLimits {
-    /** OPEN: ticket 08 must recommend this value. 10 m (33 ft) is only the example of the prototype. */
+    /**
+     * This rejects only very bad positions. The watch reports 3.79 m for almost all positions,
+     * thus a smaller limit does not find the true error.
+     */
     const val MAX_GOOD_ERROR_M = 10.0
 
-    /** OPEN */
     const val MAX_AGE_MS = 2_000L
 
-    /** OPEN */
     const val MIN_SATELLITES = 4
 
-    /** OPEN */
     const val MAX_SATELLITE_AGE_MS = 5_000L
 
     /** The time that a device looks for a good position after a mark. */

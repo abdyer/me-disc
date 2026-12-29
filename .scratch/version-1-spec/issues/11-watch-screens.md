@@ -28,7 +28,7 @@ The user confirmed this design on 2026-12-27.
 
 The prototype is [index.html](../prototypes/watch-screens/index.html). Open it in a browser. It is temporary, and its code must not go into the app. The design is layout C, with the first choice in each line of "Choices to compare". Layouts A and B were rejected.
 
-**This design depends on [ticket 08](08-course-test-gps-battery.md).** If that test shows that the watch gives the position of the phone, the decision about marks on the watch must open again.
+**This design depends on [ticket 08](08-course-test-gps-battery.md).** The first round on 2026-12-28 agreed with it, thus the design is final.
 
 ### The hole screen
 
@@ -109,7 +109,7 @@ If the player goes to the hole before the GPS is ready, a "finding GPS" sign sho
 
 - The watch shows an approximate distance in orange, for example "≈271" with "GPS ±60 ft".
 - The center band shows "Mark" and "In the basket" after the first mark, because the circle is not known.
-- **Open:** the limit between a good and a large error. The prototype uses 33 ft only as an example. Ticket 08 must recommend the value.
+- The limit between a good and a large error is 10 m (33 ft), from [ticket 08](08-course-test-gps-battery.md).
 
 ### Always-on display
 
