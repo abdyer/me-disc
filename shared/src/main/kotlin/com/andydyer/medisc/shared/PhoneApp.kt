@@ -186,11 +186,13 @@ class PhoneApp(
         val oldCourses = data.courses.associateBy { it.id }
         val oldRounds = data.rounds.associateBy { it.id }
         val newRoundIds = new.rounds.mapTo(HashSet()) { it.id }
+        val newCourseIds = new.courses.mapTo(HashSet()) { it.id }
         store.save(
             Change(
                 courses = new.courses.filter { oldCourses[it.id] !== it },
                 rounds = new.rounds.filter { oldRounds[it.id] !== it },
                 deletedRoundIds = oldRounds.keys.filter { it !in newRoundIds },
+                deletedCourseIds = oldCourses.keys.filter { it !in newCourseIds },
                 watch = new.watch.takeIf { it != data.watch },
                 device = device.takeIf { it != deviceData },
             ),
@@ -243,6 +245,12 @@ class PhoneApp(
         if (repeated.isNotEmpty()) return AddCoursesResult.AlreadyInTheApp(repeated)
         save(data.copy(courses = data.courses + file.courses))
         return AddCoursesResult.Added(file.courses.map { it.name })
+    }
+
+    /** Deletes a course that has no rounds, but not during a round. The player cannot reverse the deletion. */
+    fun deleteCourse(courseId: String) {
+        if (data.live != null || data.hasRounds(courseId)) return
+        save(data.copy(courses = data.courses.filter { it.id != courseId }))
     }
 
     private fun newHole(name: String, teeNames: List<String>, basketNames: List<String>): Hole {

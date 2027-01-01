@@ -206,6 +206,36 @@ class CourseTest {
     }
 
     @Test
+    fun `the player can delete a course with no rounds, also the only course`() = World().run {
+        val first = phone.addCourse("West Fork", 3, 2, 1)
+        val second = phone.addCourse("Riverside", 9, 1, 1)
+        phone.deleteCourse(first)
+        assertEquals(listOf("Riverside"), phone.view().data.courses.map { it.name })
+        phone.deleteCourse(second)
+        assertTrue(phone.view().data.isEmpty)
+        restartPhone()
+        assertTrue(phone.view().data.isEmpty)
+    }
+
+    @Test
+    fun `a course with a round stays, and the player can delete it after its last round`() = World().run {
+        val course = firstRound()
+        phone.deleteCourse(course)
+        assertEquals(listOf("West Fork"), phone.view().data.courses.map { it.name })
+        phone.deleteRound(phone.view().data.finished.single().id)
+        phone.deleteCourse(course)
+        assertTrue(phone.view().data.isEmpty)
+    }
+
+    @Test
+    fun `the player cannot delete a course during a round`() = World().run {
+        val other = phone.addCourse("Riverside", 9, 1, 1)
+        start()
+        phone.deleteCourse(other)
+        assertEquals(listOf("Riverside", "West Fork"), phone.view().data.courses.map { it.name })
+    }
+
+    @Test
     fun `a round from hole 10 ends after hole 9`() = World().run {
         start(holes = 18, first = 10)
         val names = mutableListOf(phoneHole.name)

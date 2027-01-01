@@ -85,6 +85,13 @@ class SavedPhoneDataTest {
         clock.time += 60_000
     }
 
+    /** A course file with one course of one hole. */
+    private fun courseFile(id: String, name: String) = """
+        {"format": "me-disc-courses", "formatVersion": 1, "courses": [{"id": "$id", "name": "$name", "holes": [
+          {"id": "$id-1", "name": "1", "tees": [{"id": "$id-1-tee", "name": "Main", "pars": {"$id-1-basket": 4}}],
+           "baskets": [{"id": "$id-1-basket", "name": "Main"}]}]}]}
+    """
+
     @Test
     fun `a new start of the app has the same data`() {
         var app = openApp()
@@ -112,18 +119,29 @@ class SavedPhoneDataTest {
         var app = openApp()
         val course = app.addCourse("West Fork", 3, 2, 2)
         app.playRound(course)
-        val file = """
-            {"format": "me-disc-courses", "formatVersion": 1, "courses": [{"id": "north", "name": "North Park", "holes": [
-              {"id": "north-1", "name": "1", "tees": [{"id": "north-1-tee", "name": "Main", "pars": {"north-1-basket": 4}}],
-               "baskets": [{"id": "north-1-basket", "name": "Main"}]}]}]}
-        """
-        assertEquals(AddCoursesResult.Added(listOf("North Park")), app.addCourses(file))
+        assertEquals(AddCoursesResult.Added(listOf("North Park")), app.addCourses(courseFile("north", "North Park")))
         val data = app.view().data
         app = restart()
         assertEquals(data, app.view().data)
         assertEquals(listOf("West Fork", "North Park"), app.view().data.courses.map { it.name })
         assertEquals(1, app.view().data.rounds.size)
         assertTrue(app.checkImport(app.exportText()) is ImportCheck.Ready)
+    }
+
+    @Test
+    fun `a deleted course stays away after a new start, and can come back from its course file`() {
+        var app = openApp()
+        app.addCourses(courseFile("north", "North Park"))
+        app.addCourses(courseFile("south", "South Park"))
+        app.deleteCourse("north")
+        app = restart()
+        assertEquals(listOf("South Park"), app.view().data.courses.map { it.name })
+
+        app.addCourses(courseFile("north", "North Park"))
+        app.deleteCourse("south")
+        assertEquals(AddCoursesResult.Added(listOf("South Park")), app.addCourses(courseFile("south", "South Park")))
+        assertEquals(listOf("North Park", "South Park"), app.view().data.courses.map { it.name })
+        assertEquals(listOf("North Park", "South Park"), restart().view().data.courses.map { it.name })
     }
 
     @Test

@@ -22,6 +22,8 @@ data class AppData(
 
     fun course(id: String): Course = courses.first { it.id == id }
 
+    fun hasRounds(courseId: String) = rounds.any { it.courseId == courseId }
+
     fun state(round: Round) = RoundState(course(round.courseId), round)
 
     fun state(roundId: String): RoundState? = rounds.firstOrNull { it.id == roundId }?.let(::state)
@@ -59,6 +61,7 @@ data class Change(
     val courses: List<Course> = emptyList(),
     val rounds: List<Round> = emptyList(),
     val deletedRoundIds: List<String> = emptyList(),
+    val deletedCourseIds: List<String> = emptyList(),
     val watch: WatchCursor? = null,
     val device: DeviceData? = null,
 )

@@ -47,6 +47,7 @@ data class RowChange(
     val holes: List<RoundHoleRow> = emptyList(),
     val values: List<ValueRow> = emptyList(),
     val deletedRoundIds: List<String> = emptyList(),
+    val deletedCourseIds: List<String> = emptyList(),
     val deleteAllFirst: Boolean = false,
 )
 
@@ -82,6 +83,9 @@ interface MeDiscDao {
     @Query("DELETE FROM round_hole WHERE roundId IN (:ids)")
     suspend fun deleteHoles(ids: List<String>)
 
+    @Query("DELETE FROM course WHERE id IN (:ids)")
+    suspend fun deleteCourses(ids: List<String>)
+
     @Query("DELETE FROM course")
     suspend fun deleteAllCourses()
 
@@ -103,6 +107,7 @@ interface MeDiscDao {
             deleteRounds(change.deletedRoundIds)
             deleteHoles(change.deletedRoundIds)
         }
+        if (change.deletedCourseIds.isNotEmpty()) deleteCourses(change.deletedCourseIds)
         putCourses(change.courses)
         putRounds(change.rounds)
         putHoles(change.holes)

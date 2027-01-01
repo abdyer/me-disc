@@ -179,6 +179,7 @@ Details: [What is a course?](issues/05-what-is-a-course.md)
 - "It moved" changes the current position for the present hole and for later rounds. "Correct the position" replaces the position in all rounds that used it. The app never calculates an average of marks.
 - A first mark also gives distances to old rounds that had no position for that tee or basket.
 - A removed hole that has old rounds becomes hidden. A removed hole with no rounds is deleted.
+- The player can delete a course that has no rounds, after one question, but not during a round. The player cannot reverse this. A course with rounds stays.
 - The player cannot remove a tee or a basket, or change the order of the holes. There are no layouts.
 
 ### Rules of a throw

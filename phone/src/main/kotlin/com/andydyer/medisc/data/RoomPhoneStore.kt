@@ -50,11 +50,14 @@ class RoomPhoneStore(private val dao: MeDiscDao, private val safetyDirectory: Fi
             holes = change.rounds.flatMap { round -> holeRows(round, savedRounds[round.id]) },
             values = listOfNotNull(change.watch?.let(::row), change.device?.let(::row)),
             deletedRoundIds = change.deletedRoundIds,
+            deletedCourseIds = change.deletedCourseIds,
         )
         if (rows == RowChange()) return
         runBlocking { dao.apply(rows) }
         change.rounds.associateByTo(savedRounds) { it.id }
         savedRounds.keys.removeAll(change.deletedRoundIds.toSet())
+        // A course that comes back goes to the end of the list.
+        coursePlaces.keys.removeAll(change.deletedCourseIds.toSet())
     }
 
     override fun replaceAll(data: AppData, device: DeviceData, safetyCopy: String?) {

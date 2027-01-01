@@ -21,7 +21,8 @@ class MemoryPhoneStore(var data: AppData = AppData(), var device: DeviceData = D
         val rounds = change.rounds.associateBy { it.id }
         val known = data
         data = AppData(
-            courses = known.courses.map { courses[it.id] ?: it } + change.courses.filter { new -> known.courses.none { it.id == new.id } },
+            courses = known.courses.filter { it.id !in change.deletedCourseIds }.map { courses[it.id] ?: it } +
+                change.courses.filter { new -> known.courses.none { it.id == new.id } },
             rounds = known.rounds.filter { it.id !in change.deletedRoundIds }.map { rounds[it.id] ?: it } +
                 change.rounds.filter { new -> known.rounds.none { it.id == new.id } },
             watch = change.watch ?: known.watch,

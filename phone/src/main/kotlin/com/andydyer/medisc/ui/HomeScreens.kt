@@ -254,7 +254,8 @@ fun NewCourseScreen(ui: Ui) {
 
 @Composable
 fun StartRoundScreen(ui: Ui, view: PhoneView, courseId: String) {
-    val course = view.data.course(courseId)
+    // The course can go away while this screen is open, if the player opens it immediately after the delete.
+    val course = view.data.courses.firstOrNull { it.id == courseId } ?: return
     val holes = course.visibleHoles
     val teeNames = holes.teeNames()
     val basketNames = holes.basketNames()
@@ -305,8 +306,10 @@ fun StartRoundScreen(ui: Ui, view: PhoneView, courseId: String) {
 
 @Composable
 fun EditCourseScreen(ui: Ui, view: PhoneView, courseId: String) {
-    val course = view.data.course(courseId)
+    val course = view.data.courses.firstOrNull { it.id == courseId } ?: return
+    val hasRounds = view.data.hasRounds(courseId)
     var rename by remember { mutableStateOf(false) }
+    var delete by remember { mutableStateOf(false) }
     Page(course.name, ui::back, action = { Tap("Rename", { rename = true }, look = Look.TEXT) }) {
         course.holes.forEach { hole ->
             if (hole.hidden) {
@@ -332,8 +335,20 @@ fun EditCourseScreen(ui: Ui, view: PhoneView, courseId: String) {
                 ItemCard("Hole ${hole.name}", "$pars\n$positions", { ui.open(Screen.EditHole(courseId, hole.id)) })
             }
         }
+        Tap("Delete this course", { delete = true }, Modifier.wide(), Look.PENALTY, enabled = !hasRounds)
+        if (hasRounds) Small("You cannot delete a course that has rounds.")
     }
     if (rename) NameSheet("Name of the course", course.name, { rename = false }) { ui.run { renameCourse(courseId, it) } }
+    if (delete) AskDialog(
+        title = "Delete ${course.name}?",
+        text = "The course has ${count(course.visibleHoles.size, "hole")} and no rounds. Its pars and positions also go away. " +
+            "You cannot reverse this.",
+        close = "Cancel",
+        onClose = { delete = false },
+        confirm = "Delete the course",
+        deletes = true,
+        onConfirm = { ui.only(Screen.Home); ui.run { deleteCourse(courseId) } },
+    )
 }
 
 private sealed interface HoleEdit {
